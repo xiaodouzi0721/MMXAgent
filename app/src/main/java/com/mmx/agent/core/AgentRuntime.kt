@@ -386,7 +386,7 @@ class AgentRuntime(
     }
 
     companion object {
-        const val MAX_STEPS = 12
+        const val MAX_STEPS = 60
         const val MAX_HISTORY = 40
 
         val SYSTEM_PROMPT = """

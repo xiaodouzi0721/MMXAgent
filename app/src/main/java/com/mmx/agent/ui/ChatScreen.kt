@@ -38,6 +38,11 @@ import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -211,13 +216,15 @@ private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
                 color = Mmx.SurfaceMuted,
                 modifier = Modifier.widthIn(max = 300.dp)
             ) {
-                Text(
-                    text = message.text,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    color = Mmx.Ink,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
+                androidx.compose.foundation.text.selection.SelectionContainer {
+                    Text(
+                        text = message.text,
+                        fontSize = 16.sp,
+                        lineHeight = 24.sp,
+                        color = Mmx.Ink,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                    )
+                }
             }
             if (message.imageCount > 0) {
                 Text(
@@ -238,7 +245,7 @@ private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
         Role.Assistant -> Column(modifier = Modifier.fillMaxWidth()) {
             if (message.thinking.isNotBlank() || message.toolCalls.isNotEmpty()) {
                 SummaryChip(
-                    label = if (message.streaming) T.s("chat.thinking") else summaryLabel(message),
+                    label = if (message.streaming) T.s("chat.thinking") + animatedDots() else summaryLabel(message),
                     running = message.streaming,
                     onClick = { onOpenSummary(message.id) }
                 )
@@ -405,4 +412,23 @@ private fun splitFences(src: String): List<TextBlock> {
     }
     flush(inCode)
     return out
+}
+
+
+/** 思考中的动态省略号。 */
+@androidx.compose.runtime.Composable
+private fun animatedDots(): String {
+    val infinite = rememberInfiniteTransition(label = "dots")
+    val phase by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 3f,
+        animationSpec = infiniteRepeatable(animation = tween(900), repeatMode = RepeatMode.Restart),
+        label = "dotsPhase"
+    )
+    return when (phase.toInt()) {
+        0 -> ""
+        1 -> "."
+        2 -> ".."
+        else -> "..."
+    }
 }

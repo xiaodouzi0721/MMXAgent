@@ -54,6 +54,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -380,7 +383,7 @@ private fun AppBody(
             }
         ) {
             AnimatedContent(
-                targetState = screen,
+                targetState = if (screen == Screen.Settings) Screen.Home else screen,
                 transitionSpec = {
                     if (targetState == Screen.Settings || initialState == Screen.Settings) {
                         androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
@@ -396,24 +399,6 @@ private fun AppBody(
                 label = "screen"
             ) { target ->
                 when (target) {
-                    Screen.Settings -> SettingsScreen(
-                        prefs = prefs,
-                        runtime = runtime,
-                        themeMode = themeMode,
-                        onAbout = { showAbout = true },
-                        language = language,
-                        onLanguageChange = { picked ->
-                            language = picked
-                            prefs.language = picked
-                            T.lang = picked
-                        },
-                        onThemeChange = onThemeChange,
-                        onBack = {
-                            showSettings = false
-                            model = prefs.model
-                        }
-                    )
-
                     Screen.Chat -> ChatScreen(
                         title = runtime.title,
                         messages = messages,
@@ -439,7 +424,7 @@ private fun AppBody(
                         onVoice = { }
                     )
 
-                    Screen.Home -> HomeScreen(
+                    else -> HomeScreen(
                         model = model,
                         effort = prefs.effort,
                         input = input,
@@ -494,6 +479,37 @@ private fun AppBody(
             }
         }
 
+    }
+
+    // 设置页常驻组合，切透明度出现，避免每次打开重新组合导致卡顿
+    val settingsAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (showSettings) 1f else 0f,
+        animationSpec = tween(150),
+        label = "settingsAlpha"
+    )
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(if (showSettings) 3f else -1f)
+            .graphicsLayer { alpha = settingsAlpha }
+    ) {
+        SettingsScreen(
+            prefs = prefs,
+            runtime = runtime,
+            themeMode = themeMode,
+            onAbout = { showAbout = true },
+            language = language,
+            onLanguageChange = { picked ->
+                language = picked
+                prefs.language = picked
+                T.lang = picked
+            },
+            onThemeChange = onThemeChange,
+            onBack = {
+                showSettings = false
+                model = prefs.model
+            }
+        )
     }
 
     if (showModelSheet) {
