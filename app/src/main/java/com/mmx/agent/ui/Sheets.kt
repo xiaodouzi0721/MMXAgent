@@ -325,7 +325,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
                 }
                 Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Mascot(modifier = Modifier.size(56.dp))
+                        LogoImage(size = 64.dp)
                         Spacer(Modifier.size(14.dp))
                         Column {
                             Text("MiniMax Agent", fontSize = 18.sp, fontWeight = FontWeight.SemiBold, color = Mmx.Ink)

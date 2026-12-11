@@ -4,22 +4,19 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- body -->
+
+    <!-- 内层：淡紫实心心形 -->
     <path
-        android:fillColor="#0B0B0C"
-        android:pathData="M30,54 a24,22 0 1,0 48,0 a24,22 0 1,0 -48,0" />
-    <!-- ears -->
+        android:fillColor="#C9A0F0"
+        android:pathData="M54,74 C54,74 30,57 30,44 C30,35.7 36.3,30 43.5,30 C48,30 52,32.6 54,36.2 C56,32.6 60,30 64.5,30 C71.7,30 78,35.7 78,44 C78,57 54,74 54,74 Z" />
+
+    <!-- 外层：深灰描边心形 -->
     <path
-        android:fillColor="#0B0B0C"
-        android:pathData="M38,33 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
-    <path
-        android:fillColor="#0B0B0C"
-        android:pathData="M57,33 a6.5,6.5 0 1,0 13,0 a6.5,6.5 0 1,0 -13,0" />
-    <!-- feet -->
-    <path
-        android:fillColor="#0B0B0C"
-        android:pathData="M41,74 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
-    <path
-        android:fillColor="#0B0B0C"
-        android:pathData="M52,74 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0" />
+        android:fillColor="#000000"
+        android:fillAlpha="0.0"
+        android:strokeColor="#55555A"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M54,82 C54,82 22,61 22,42 C22,30 31,22 41,22 C47.5,22 52,25.8 54,30 C56,25.8 60.5,22 67,22 C77,22 86,30 86,42 C86,61 54,82 54,82 Z" />
 </vector>

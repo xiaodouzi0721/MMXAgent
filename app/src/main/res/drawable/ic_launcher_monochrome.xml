@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 单色（Android 13 主题图标）：只用剪影 -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M54,82 C54,82 22,61 22,42 C22,30 31,22 41,22 C47.5,22 52,25.8 54,30 C56,25.8 60.5,22 67,22 C77,22 86,30 86,42 C86,61 54,82 54,82 Z M54,73 C54,73 31,57 31,44.5 C31,37 36.6,31.5 42.8,31.5 C47.2,31.5 51.6,34.2 54,37.8 C56.4,34.2 60.8,31.5 65.2,31.5 C71.4,31.5 77,37 77,44.5 C77,57 54,73 54,73 Z"
+        android:fillType="evenOdd" />
+</vector>
