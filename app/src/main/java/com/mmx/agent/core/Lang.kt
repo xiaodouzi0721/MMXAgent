@@ -16,7 +16,8 @@ object T {
 
     private val zh = mapOf(
         "app.name" to "MiniMax Agent",
-        "home.greeting" to "有什么可以帮忙的",
+        "home.greeting" to "想做点什么？",
+        "home.resume" to "继续当前会话",
         "composer.hint" to "发消息或按住说话",
         "composer.disclaimer" to "内容由AI生成，重要信息请务必核查",
         "drawer.models" to "模型服务",
@@ -129,7 +130,8 @@ object T {
 
     private val en = mapOf(
         "app.name" to "MiniMax Agent",
-        "home.greeting" to "What can I help with?",
+        "home.greeting" to "What should we get done?",
+        "home.resume" to "Resume current chat",
         "composer.hint" to "Message MiniMax Agent",
         "composer.disclaimer" to "AI-generated. Please verify important information.",
         "drawer.models" to "Models",

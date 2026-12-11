@@ -461,7 +461,9 @@ private fun AppBody(
                         onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
-                        onVoice = { startVoice() }
+                        onVoice = { startVoice() },
+                    hasSession = messages.isNotEmpty(),
+                    onResumeSession = { showHome = false }
                     )
                 }
             }

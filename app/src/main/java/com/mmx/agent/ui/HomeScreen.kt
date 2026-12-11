@@ -1,4 +1,6 @@
 package com.mmx.agent.ui
+
+import androidx.compose.foundation.clickable
 import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
@@ -21,6 +23,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Surface
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -40,6 +44,8 @@ fun HomeScreen(
     busy: Boolean,
     onStop: () -> Unit,
     onVoice: () -> Unit,
+    hasSession: Boolean,
+    onResumeSession: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         Box(
@@ -93,6 +99,22 @@ fun HomeScreen(
                     .navigationBarsPadding()
                     .padding(horizontal = 14.dp)
             ) {
+                if (hasSession) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = Mmx.SurfaceMuted,
+                        modifier = Modifier
+                            .clickable { onResumeSession() }
+                            .padding(bottom = 10.dp)
+                    ) {
+                        Text(
+                            text = T.s("home.resume"),
+                            fontSize = 12.sp,
+                            color = Mmx.InkSoft,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                        )
+                    }
+                }
                 Composer(
                     value = input,
                     onValueChange = onInputChange,
