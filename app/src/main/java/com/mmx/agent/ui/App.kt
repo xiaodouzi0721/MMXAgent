@@ -366,10 +366,8 @@ private fun AppBody(
                             scope.launch { drawerState.close() }
                         },
                         onSettings = {
-                            scope.launch {
-                                drawerState.close()
-                                showSettings = true
-                            }
+                            showSettings = true
+                            scope.launch { drawerState.close() }
                         },
                         onSearch = {
                             scope.launch { drawerState.close() }
@@ -396,7 +394,7 @@ private fun AppBody(
                 targetState = screen,
                 transitionSpec = {
                     if (targetState == Screen.Settings || initialState == Screen.Settings) {
-                        fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(120))
+                        fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
                     } else {
                     val forward = targetState.ordinal >= initialState.ordinal
                     val dir = if (forward) 1 else -1

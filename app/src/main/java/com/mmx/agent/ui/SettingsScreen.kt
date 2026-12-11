@@ -359,7 +359,7 @@ fun SettingsScreen(
             RowItem(
                 icon = Icons.Outlined.Bolt,
                 title = com.mmx.agent.core.z("本次会话"),
-                value = com.mmx.agent.core.z("输入 ${runtime.inputTokens} · 输出 ${runtime.outputTokens}")
+                value = T.s("usage.inout").format(runtime.inputTokens, runtime.outputTokens)
             )
             Divider()
             RowItem(
@@ -550,7 +550,10 @@ private fun RowItem(
         Text(
             text = value,
             fontSize = 12.sp,
-            color = valueColor ?: Mmx.InkSoft
+            color = valueColor ?: Mmx.InkSoft,
+            maxLines = 1,
+            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1.2f, fill = false)
         )
         if (action != null) {
             Spacer(Modifier.size(8.dp))
