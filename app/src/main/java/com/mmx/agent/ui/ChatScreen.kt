@@ -27,6 +27,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowUpward
+import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
@@ -37,10 +38,12 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -52,6 +55,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -75,6 +79,7 @@ fun ChatScreen(
     onMore: () -> Unit,
     ) {
     val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
         if (messages.isNotEmpty()) {
@@ -108,16 +113,49 @@ fun ChatScreen(
             CirclePlainButton(icon = Icons.Filled.MoreVert, desc = "更多", onClick = onMore)
         }
 
-        LazyColumn(
-            state = listState,
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth(),
-            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
-        ) {
-            items(messages, key = { it.id }) { message ->
-                MessageItem(message)
+        Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
+            LazyColumn(
+                state = listState,
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
+            ) {
+                items(messages, key = { it.id }) { message ->
+                    MessageItem(message)
+                }
+            }
+
+            val atBottom by remember {
+                derivedStateOf {
+                    val info = listState.layoutInfo
+                    val last = info.visibleItemsInfo.lastOrNull()?.index ?: 0
+                    messages.isNotEmpty() && last < messages.lastIndex
+                }
+            }
+            if (atBottom) {
+                Surface(
+                    shape = CircleShape,
+                    color = Mmx.Card,
+                    shadowElevation = 6.dp,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 10.dp)
+                        .size(36.dp)
+                        .clickable {
+                            scope.launch {
+                                if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+                            }
+                        }
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = Icons.Filled.ArrowDownward,
+                            contentDescription = "回到底部",
+                            tint = Mmx.Ink,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
             }
         }
 
@@ -158,20 +196,15 @@ private fun MessageItem(message: UiMessage) {
         Role.User -> Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.End
-        ) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = Mmx.SurfaceMuted,
-                modifier = Modifier.widthIn(max = 300.dp)
-            ) {
-                Text(
-                    text = message.text,
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    color = Mmx.Ink,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
-                )
-            }
+) {
+            Text(
+                text = message.text,
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                color = Mmx.Ink,
+                textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                modifier = Modifier.padding(bottom = 2.dp)
+            )
             if (message.imageCount > 0) {
                 Text(
                     text = "已附 ${message.imageCount} 张图片",
