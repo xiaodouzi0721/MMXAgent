@@ -133,7 +133,15 @@ class AgentRuntime(
         }
     }
 
+    private val ioScope = CoroutineScope(Dispatchers.IO)
+
+    /** 写盘放后台线程，避免主线程 IO 掉帧。 */
     fun persist() {
+        if (messages.isEmpty()) return
+        ioScope.launch { runCatching { persistNow() } }
+    }
+
+    private fun persistNow() {
         if (messages.isEmpty()) return
         val messageTitle = if (title == "新会话") {
             messages.firstOrNull { it.role == Role.User }?.text?.take(16) ?: "新会话"

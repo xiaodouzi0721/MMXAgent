@@ -167,6 +167,7 @@ private fun AppBody(
     var showPermissions by remember { mutableStateOf(false) }
     var summaryMessageId by remember { mutableStateOf<Long?>(null) }
     var rootReady by remember { mutableStateOf(ShellGateway.rootGranted()) }
+    var adbReady by remember { mutableStateOf(ShellGateway.shizukuGranted()) }
     var imeReady by remember { mutableStateOf(false) }
     var showEffortGlobal by remember { mutableStateOf(false) }
     var pendingImage by remember { mutableStateOf<String?>(null) }
@@ -184,7 +185,6 @@ private fun AppBody(
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val messages = runtime.messages
     val chatOpen = messages.isNotEmpty() && !showHome
-    val voice = remember { VoiceController(context) }
     val keyboard = LocalSoftwareKeyboardController.current
 
     val screen = when {
@@ -279,29 +279,8 @@ private fun AppBody(
         }
     }
 
-    val voiceStarter = remember { mutableStateOf<() -> Unit>({}) }
-    val audioPermission = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()
-    ) { granted ->
-        if (granted) {
-            voiceStarter.value()
-        } else {
-            Toast.makeText(context, com.mmx.agent.core.z("需要麦克风权限才能语音输入"), Toast.LENGTH_SHORT).show()
-        }
-    }
 
-    val startVoice: () -> Unit = {
-        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            audioPermission.launch(Manifest.permission.RECORD_AUDIO)
-        } else {
-            voice.start(
-                onPartial = { input = TextFieldValue(it) },
-                onFinal = { input = TextFieldValue(it) },
-                onError = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
-            )
-        }
-    }
-    LaunchedEffect(Unit) { voiceStarter.value = { startVoice() } }
+    val startVoice: () -> Unit = { }
 
     LaunchedEffect(runtime.permissionNeeded) {
         if (runtime.permissionNeeded) {
@@ -447,7 +426,7 @@ private fun AppBody(
                         onOpenSummary = { id -> summaryMessageId = id },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
-                        onVoice = { startVoice() }
+                        onVoice = { }
                     )
 
                     Screen.Home -> HomeScreen(
@@ -461,7 +440,7 @@ private fun AppBody(
                         onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
-                        onVoice = { startVoice() },
+                        onVoice = { },
                     hasSession = messages.isNotEmpty(),
                     onResumeSession = { showHome = false }
                     )
@@ -590,8 +569,14 @@ private fun AppBody(
     }
 
     if (showPermissions) {
+        allowChatOnly = false
         PermissionsSheet(
             a11yReady = a11yReady,
+            adbReady = adbReady,
+            onRequestAdb = {
+                ShellGateway.requestShizuku()
+                adbReady = ShellGateway.shizukuGranted()
+            },
             rootReady = rootReady,
             imeReady = imeReady,
             onEnableA11y = {

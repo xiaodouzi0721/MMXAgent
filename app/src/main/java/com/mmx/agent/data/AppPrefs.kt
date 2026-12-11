@@ -1,5 +1,7 @@
 package com.mmx.agent.data
 
+import com.mmx.agent.core.SecretStore
+
 import android.content.Context
 
 class AppPrefs(context: Context) {
@@ -10,8 +12,8 @@ class AppPrefs(context: Context) {
         set(value) = sp.edit().putString("base_url", value).apply()
 
     var apiKey: String
-        get() = sp.getString("api_key", "") ?: ""
-        set(value) = sp.edit().putString("api_key", value).apply()
+        get() = SecretStore.decrypt(sp.getString("api_key", "") ?: "")
+        set(value) = sp.edit().putString("api_key", SecretStore.encrypt(value)).apply()
 
     var model: String
         get() = sp.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
@@ -22,8 +24,8 @@ class AppPrefs(context: Context) {
         set(value) = sp.edit().putString("effort", value).apply()
 
     var adminKey: String
-        get() = sp.getString("admin_key", "") ?: ""
-        set(value) = sp.edit().putString("admin_key", value).apply()
+        get() = SecretStore.decrypt(sp.getString("admin_key", "") ?: "")
+        set(value) = sp.edit().putString("admin_key", SecretStore.encrypt(value)).apply()
 
     var maxTokens: Int
         get() = sp.getInt("max_tokens", 8192)

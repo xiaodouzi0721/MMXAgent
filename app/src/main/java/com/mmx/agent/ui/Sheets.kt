@@ -416,6 +416,8 @@ fun SummarySheet(
 @Composable
 fun PermissionsSheet(
     a11yReady: Boolean,
+    adbReady: Boolean,
+    onRequestAdb: () -> Unit,
     rootReady: Boolean,
     imeReady: Boolean,
     onEnableA11y: () -> Unit,
