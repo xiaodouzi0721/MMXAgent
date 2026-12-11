@@ -248,6 +248,13 @@ private fun AppBody(
         )
     }
 
+    LaunchedEffect(runtime.permissionNeeded) {
+        if (runtime.permissionNeeded) {
+            showPermPrompt = true
+            runtime.clearPermissionNeeded()
+        }
+    }
+
     LaunchedEffect(messages.size) {
         a11yReady = MmxA11yService.isReady()
         model = prefs.model
@@ -266,10 +273,6 @@ private fun AppBody(
         }.trim()
 
         if (composed.isEmpty() && pendingImage == null) return
-        if (!allowChatOnly && !a11yReady && !ShellGateway.rootGranted()) {
-            showPermPrompt = true
-            return
-        }
         input = TextFieldValue("")
         showHome = false
         runtime.send(scope, composed, pendingImage, pendingImageType)
@@ -323,6 +326,7 @@ private fun AppBody(
                             scope.launch { drawerState.close() }
                             showSettings = true
                         },
+                        onActivity = { showActivity = true },
                         onAbout = {
                             scope.launch { drawerState.close() }
                             showAbout = true

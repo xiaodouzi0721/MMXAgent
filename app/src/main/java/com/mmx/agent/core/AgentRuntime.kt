@@ -58,6 +58,13 @@ class AgentRuntime(
     var outputTokens by mutableStateOf(0)
         private set
 
+    var permissionNeeded by mutableStateOf(false)
+        private set
+
+    fun clearPermissionNeeded() {
+        permissionNeeded = false
+    }
+
     private val client = MiniMaxClient(
         baseUrl = { prefs.baseUrl },
         apiKey = { prefs.apiKey },
@@ -287,6 +294,9 @@ class AgentRuntime(
                         )
                     )
                     markTool(uiId, call.id, output.text.take(300), isError = false)
+                    if (output.text.contains("需要无障碍权限")) {
+                        permissionNeeded = true
+                    }
                 }
 
                 history.add(ChatMsg("user", results))

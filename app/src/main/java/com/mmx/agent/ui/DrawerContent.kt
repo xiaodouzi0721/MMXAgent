@@ -57,6 +57,7 @@ fun DrawerContent(
     onModels: () -> Unit,
     onPermissions: () -> Unit,
     onAbout: () -> Unit,
+    onActivity: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -76,7 +77,10 @@ fun DrawerContent(
                 letterSpacing = (-0.6).sp
             )
             Spacer(Modifier.weight(1f))
-            Box(contentAlignment = Alignment.TopEnd) {
+            Box(
+                contentAlignment = Alignment.TopEnd,
+                modifier = Modifier.clickable { onActivity() }
+            ) {
                 Surface(shape = CircleShape, color = Mmx.Card, shadowElevation = 2.dp) {
                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(

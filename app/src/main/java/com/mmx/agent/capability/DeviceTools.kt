@@ -139,7 +139,17 @@ class DeviceTools(private val context: Context) {
         else -> false
     }
 
-    fun execute(name: String, input: JSONObject): ToolOutput = when (name) {
+    fun execute(name: String, input: JSONObject): ToolOutput {
+        if (name != "device_clipboard" &&
+            MmxA11yService.instance == null &&
+            !ShellGateway.rootGranted()
+        ) {
+            return ToolOutput("需要无障碍权限：请在设置里启用无障碍服务，或授权 root。")
+        }
+        return executeInner(name, input)
+    }
+
+    private fun executeInner(name: String, input: JSONObject): ToolOutput = when (name) {
         "screen_dump" -> dumpScreen()
         "screen_shot" -> screenshot()
         "screen_tap" -> tap(input)

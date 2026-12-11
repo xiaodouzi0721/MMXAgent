@@ -23,11 +23,59 @@ class SelfTestReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val pending = goAsync()
         Thread {
-            runCatching { report(context) }
+            val action = intent.action ?: ""
+            runCatching {
+                if (action.contains("ICONS")) generateIcons(context) else report(context)
+            }
             pending.finish()
         }.start()
     }
 
+
+    /** 一次性：把 res 里的原图按各密度/用途生成 PNG，写到外部目录供打包使用。 */
+    private fun generateIcons(context: Context) {
+        val src = android.graphics.BitmapFactory.decodeResource(
+            context.resources, com.mmx.agent.R.drawable.logo
+        ) ?: return
+        val dir = File(context.getExternalFilesDir(null) ?: context.filesDir, "icons").apply { mkdirs() }
+
+        fun render(size: Int, heartRatio: Float, background: Int?): android.graphics.Bitmap {
+            val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(out)
+            background?.let { canvas.drawColor(it) }
+            val target = size * heartRatio
+            val left = (size - target) / 2f
+            val rect = android.graphics.RectF(left, left, left + target, left + target)
+            val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG).apply {
+                isAntiAlias = true
+            }
+            canvas.drawBitmap(src, null, rect, paint)
+            return out
+        }
+
+        fun save(bitmap: android.graphics.Bitmap, name: String) {
+            runCatching {
+                File(dir, name).outputStream().use {
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+        }
+
+        save(render(432, 0.58f, null), "ic_launcher_foreground.png")
+
+        val densities = mapOf(
+            "mdpi" to 48,
+            "hdpi" to 72,
+            "xhdpi" to 96,
+            "xxhdpi" to 144,
+            "xxxhdpi" to 192,
+        )
+        densities.forEach { (name, size) ->
+            save(render(size, 0.82f, android.graphics.Color.WHITE), "ic_launcher_${name}.png")
+        }
+        save(render(432, 0.82f, android.graphics.Color.WHITE), "ic_launcher_432.png")
+        ShellGateway.exec("ls -l '${dir.absolutePath}' | head -20", 8000)
+    }
     private fun report(context: Context) {
         val builder = StringBuilder()
         builder.appendLine("MMX Agent self-test")
