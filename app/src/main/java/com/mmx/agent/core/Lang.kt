@@ -300,6 +300,13 @@ private val dict: Map<String, String> = mapOf(
     "今日热点" to "Today's trending",
     "正在思考…" to "Thinking…",
     "正在执行" to "Running",
+    "模型想执行" to "The model wants to run",
+    "没有匹配的会话" to "No matching chats",
+    "这一轮还没有执行过工具" to "No tools used yet",
+    "这条回复没有思考或工具调用" to "No reasoning or tool calls in this reply",
+    "搜索会话" to "Search chats",
+    "本会话执行记录" to "Tool activity",
+    "中文输入" to "Chinese input",
 )
 
 /** 按当前语言翻译一条中文原文。 */

@@ -366,8 +366,10 @@ private fun AppBody(
                             scope.launch { drawerState.close() }
                         },
                         onSettings = {
-                            scope.launch { drawerState.close() }
-                            showSettings = true
+                            scope.launch {
+                                drawerState.close()
+                                showSettings = true
+                            }
                         },
                         onSearch = {
                             scope.launch { drawerState.close() }

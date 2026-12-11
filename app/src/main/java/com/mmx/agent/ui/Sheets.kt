@@ -280,7 +280,13 @@ fun AboutSheet(onDismiss: () -> Unit) {
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = com.mmx.agent.core.z("界面参考 MiniMax Code，非官方客户端。仓库：github.com/xiaodouzi0721/MMXAgent"),
+                text = "作者 / Author: 1377188017@qq.com",
+                fontSize = 12.sp,
+                color = Mmx.InkFaint
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = "UI inspired by MiniMax Code (unofficial) · github.com/xiaodouzi0721/MMXAgent",
                 fontSize = 12.sp,
                 color = Mmx.InkFaint
             )
