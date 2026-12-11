@@ -1,0 +1,274 @@
+package com.mmx.agent.core
+
+import android.content.Context
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import com.mmx.agent.capability.DeviceTools
+import com.mmx.agent.capability.ShellGateway
+import com.mmx.agent.data.AppPrefs
+import com.mmx.agent.ui.Role
+import com.mmx.agent.ui.UiMessage
+import com.mmx.agent.ui.UiToolCall
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+class ApprovalRequest(
+    val tool: String,
+    val args: String,
+    val deferred: CompletableDeferred<Boolean>,
+)
+
+/**
+ * The agent loop: one user turn may contain up to [MAX_STEPS] model/tool
+ * round-trips. Everything the UI renders lives in [messages].
+ */
+class AgentRuntime(
+    context: Context,
+    private val prefs: AppPrefs,
+) {
+    val messages = mutableStateListOf<UiMessage>()
+
+    var busy by mutableStateOf(false)
+        private set
+
+    var approval by mutableStateOf<ApprovalRequest?>(null)
+        private set
+
+    private val client = MiniMaxClient(
+        baseUrl = { prefs.baseUrl },
+        apiKey = { prefs.apiKey },
+        model = { prefs.model },
+    )
+
+    private val tools = DeviceTools(context.applicationContext)
+    private val history = mutableListOf<ChatMsg>()
+    private var job: Job? = null
+    private var seq = 1L
+
+    fun shellReady(): Boolean = ShellGateway.rootGranted()
+
+    fun requestShellPermission(): Boolean = ShellGateway.checkRoot()
+
+    fun clear() {
+        stop()
+        messages.clear()
+        history.clear()
+    }
+
+    fun stop() {
+        job?.cancel()
+        job = null
+        busy = false
+        messages.indices.forEach { i ->
+            if (messages[i].streaming) messages[i] = messages[i].copy(streaming = false)
+        }
+    }
+
+    fun resolveApproval(allow: Boolean) {
+        approval?.deferred?.complete(allow)
+        approval = null
+    }
+
+    fun send(scope: CoroutineScope, text: String) {
+        if (text.isBlank() || busy) return
+
+        val key = prefs.apiKey
+        if (key.isBlank()) {
+            messages.add(
+                UiMessage(
+                    id = seq++,
+                    role = Role.Assistant,
+                    error = "还没有配置 MiniMax API Key，点输入框右侧的模型名可以设置。"
+                )
+            )
+            return
+        }
+        if (!ShellGateway.rootGranted()) {
+            messages.add(
+                UiMessage(
+                    id = seq++,
+                    role = Role.Assistant,
+                    error = "没有拿到 root 权限，暂时无法读屏/点击。请在 KernelSU 里允许 MMX Agent。"
+                )
+            )
+            ShellGateway.checkRoot()
+            return
+        }
+
+        messages.add(UiMessage(id = seq++, role = Role.User, text = text))
+        history.add(ChatMsg("user", mutableListOf(Block.Text(text))))
+        busy = true
+
+        job = scope.launch {
+            runTurn()
+        }
+    }
+
+    private suspend fun runTurn() {
+        val uiId = seq++
+        messages.add(UiMessage(id = uiId, role = Role.Assistant, streaming = true))
+
+        var textAll = ""
+        var thinkingAll = ""
+
+        try {
+            var step = 0
+            while (step < MAX_STEPS) {
+                step++
+                val textSb = StringBuilder()
+                val thinkingSb = StringBuilder()
+                val toolUses = mutableListOf<Block.ToolUse>()
+
+                client.stream(
+                    messages = history,
+                    system = SYSTEM_PROMPT,
+                    tools = tools.specs,
+                    callbacks = MiniMaxClient.Callbacks(
+                        onThinking = { piece ->
+                            thinkingSb.append(piece)
+                            update(uiId) { it.copy(thinking = thinkingAll + thinkingSb.toString()) }
+                        },
+                        onText = { piece ->
+                            textSb.append(piece)
+                            update(uiId) { it.copy(text = textAll + textSb.toString()) }
+                        },
+                        onToolUse = { toolUses.add(it) },
+                    )
+                )
+
+                textAll += textSb.toString()
+                thinkingAll += thinkingSb.toString()
+
+                val assistantBlocks = mutableListOf<Block>()
+                if (thinkingAll.isNotBlank()) assistantBlocks.add(Block.Thinking(thinkingAll))
+                if (textAll.isNotBlank()) assistantBlocks.add(Block.Text(textAll))
+                toolUses.forEach { assistantBlocks.add(it) }
+                history.add(ChatMsg("assistant", assistantBlocks))
+
+                if (toolUses.isEmpty()) break
+
+                val results = mutableListOf<Block>()
+                for (call in toolUses) {
+                    val args = prettyArgs(call.inputJson)
+                    update(uiId) {
+                        it.copy(toolCalls = it.toolCalls + UiToolCall(call.id, call.name, args))
+                    }
+
+                    if (tools.requiresApproval(call.name)) {
+                        val approved = awaitApproval(call)
+                        if (!approved) {
+                            results.add(Block.ToolResult(call.id, "用户拒绝了这次操作", isError = true))
+                            markTool(uiId, call.id, "用户拒绝", isError = true)
+                            continue
+                        }
+                    }
+
+                    val output = runCatching {
+                        tools.execute(call.name, JSONObject(call.inputJson.ifBlank { "{}" }))
+                    }.getOrElse { throwable ->
+                        ToolOutput("工具执行异常：${throwable.message}")
+                    }
+
+                    results.add(
+                        Block.ToolResult(
+                            toolUseId = call.id,
+                            text = output.text.take(4000),
+                            imageBase64 = output.imageBase64,
+                            imageMediaType = output.imageMediaType,
+                        )
+                    )
+                    markTool(uiId, call.id, output.text.take(300), isError = false)
+                }
+
+                history.add(ChatMsg("user", results))
+
+                // keep history bounded for long sessions
+                trimHistory()
+            }
+        } catch (t: Throwable) {
+            if (t is kotlinx.coroutines.CancellationException) {
+                update(uiId) { it.copy(streaming = false) }
+                return
+            }
+            messages.add(
+                UiMessage(
+                    id = seq++,
+                    role = Role.Assistant,
+                    error = t.message ?: t.javaClass.simpleName
+                )
+            )
+        } finally {
+            update(uiId) { it.copy(streaming = false) }
+            busy = false
+            approval = null
+        }
+    }
+
+    private suspend fun awaitApproval(call: Block.ToolUse): Boolean {
+        val deferred = CompletableDeferred<Boolean>()
+        approval = ApprovalRequest(call.name, prettyArgs(call.inputJson), deferred)
+        val allowed = deferred.await()
+        approval = null
+        return allowed
+    }
+
+    private fun update(id: Long, transform: (UiMessage) -> UiMessage) {
+        val index = messages.indexOfFirst { it.id == id }
+        if (index >= 0) {
+            messages[index] = transform(messages[index])
+        }
+    }
+
+    private fun markTool(messageId: Long, callId: String, result: String, isError: Boolean) {
+        update(messageId) { message ->
+            message.copy(
+                toolCalls = message.toolCalls.map {
+                    if (it.id == callId) it.copy(result = result, running = false, isError = isError) else it
+                }
+            )
+        }
+    }
+
+    private fun prettyArgs(json: String): String = runCatching {
+        JSONObject(json).toString(2)
+    }.getOrElse { json }.take(400)
+
+    private fun trimHistory() {
+        if (history.size <= MAX_HISTORY) return
+        // keep the first user message for context, drop from the middle
+        val head = history.first()
+        val tail = history.takeLast(MAX_HISTORY - 1)
+        history.clear()
+        history.add(head)
+        history.addAll(tail)
+    }
+
+    companion object {
+        const val MAX_STEPS = 12
+        const val MAX_HISTORY = 40
+
+        val SYSTEM_PROMPT = """
+            你是运行在安卓手机上的操作助手「MMX Agent」。你能读屏、点击、滑动、输入、启动 App，也能用 root shell 执行命令。
+
+            工作方式：
+            1. 先看再动。每次操作前先 screen_dump（或 screen_shot）确认界面，不要凭记忆点击。
+            2. 一次只做一个动作，做完看结果再决定下一步。
+            3. 点击优先用 screen_dump 返回的 [eN] 编号；界面一变编号就失效，必须重新 dump。
+            4. 输入文字用 screen_text，它会自动处理中文和编码。
+            5. 滚动列表用 screen_swipe，从下往上滑是往下翻。
+            6. 需要读文件、改系统设置、查状态时用 device_shell，但每条命令用户都会确认。
+
+            红线：
+            - 涉及支付、转账、登录、验证码、发送消息给他人、删除数据的操作，先停下来说明，等用户明确同意。
+            - 不要连续重复同一个失败动作超过两次，换个思路或直接告诉用户卡在哪里。
+            - 看不到界面就说看不到，不要编造。
+
+            回答风格：中文，简洁，先给结论。
+        """.trimIndent()
+    }
+}

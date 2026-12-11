@@ -1,0 +1,165 @@
+package com.mmx.agent.core
+
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.IOException
+import java.util.concurrent.TimeUnit
+
+/**
+ * Minimal Anthropic-messages compatible client for MiniMax (M4 / M3.1-Flash).
+ *
+ * Design notes
+ * - The full assistant turn (thinking + text + tool_use) is echoed back into
+ *   history, as MiniMax requires for a continuous reasoning chain.
+ * - Streaming SSE is parsed by hand to avoid an extra dependency.
+ */
+class MiniMaxClient(
+    private val baseUrl: () -> String,
+    private val apiKey: () -> String,
+    private val model: () -> String,
+) {
+    private val http = OkHttpClient.Builder()
+        .connectTimeout(20, TimeUnit.SECONDS)
+        .readTimeout(180, TimeUnit.SECONDS)
+        .writeTimeout(60, TimeUnit.SECONDS)
+        .retryOnConnectionFailure(true)
+        .build()
+
+    private val jsonMedia = "application/json; charset=utf-8".toMediaType()
+
+    data class Callbacks(
+        val onThinking: (String) -> Unit = {},
+        val onText: (String) -> Unit = {},
+        val onToolUse: (Block.ToolUse) -> Unit = {},
+    )
+
+    /** Streams one assistant turn; returns the stop reason (or null). */
+    suspend fun stream(
+        messages: List<ChatMsg>,
+        system: String,
+        tools: List<ToolSpec>,
+        callbacks: Callbacks,
+    ): String? = withContext(Dispatchers.IO) {
+        val key = apiKey()
+        if (key.isBlank()) throw IOException("缺少 API Key")
+
+        val body = JSONObject().apply {
+            put("model", model())
+            put("max_tokens", 8192)
+            put("stream", true)
+            if (system.isNotBlank()) put("system", system)
+            put("messages", JSONArray().also { arr -> messages.forEach { arr.put(it.toJson()) } })
+            if (tools.isNotEmpty()) {
+                put("tools", JSONArray().also { arr -> tools.forEach { arr.put(it.toJson()) } })
+            }
+        }
+
+        val url = baseUrl().trimEnd('/') + "/v1/messages"
+        val request = Request.Builder()
+            .url(url)
+            .addHeader("x-api-key", key)
+            .addHeader("authorization", "Bearer $key")
+            .addHeader("anthropic-version", "2023-06-01")
+            .addHeader("content-type", "application/json")
+            .post(body.toString().toRequestBody(jsonMedia))
+            .build()
+
+        http.newCall(request).execute().use { response ->
+            if (!response.isSuccessful) {
+                val detail = runCatching { response.body.string() }.getOrNull().orEmpty()
+                throw IOException("HTTP ${response.code}: ${detail.take(600)}")
+            }
+            val source = response.body.source()
+            val blocks = HashMap<Int, JSONObject>()
+            val accumulated = HashMap<Int, StringBuilder>()
+            var stopReason: String? = null
+
+            while (true) {
+                val line = source.readUtf8Line() ?: break
+                if (line.isBlank()) continue
+                if (!line.startsWith("data:")) continue
+                val payload = line.removePrefix("data:").trim()
+                if (payload.isEmpty() || payload == "[DONE]") continue
+
+                val event = runCatching { JSONObject(payload) }.getOrNull() ?: continue
+                when (event.optString("type")) {
+                    "message_start" -> Unit
+
+                    "content_block_start" -> {
+                        val index = event.optInt("index", 0)
+                        val block = event.optJSONObject("content_block") ?: continue
+                        blocks[index] = JSONObject(block.toString())
+                        accumulated[index] = StringBuilder(
+                            when (block.optString("type")) {
+                                "text" -> block.optString("text")
+                                "thinking" -> block.optString("thinking")
+                                else -> ""
+                            }
+                        )
+                    }
+
+                    "content_block_delta" -> {
+                        val index = event.optInt("index", 0)
+                        val delta = event.optJSONObject("delta") ?: continue
+                        val sb = accumulated.getOrPut(index) { StringBuilder() }
+                        when (delta.optString("type")) {
+                            "text_delta" -> {
+                                val piece = delta.optString("text")
+                                sb.append(piece)
+                                callbacks.onText(piece)
+                            }
+
+                            "thinking_delta" -> {
+                                val piece = delta.optString("thinking")
+                                sb.append(piece)
+                                callbacks.onThinking(piece)
+                            }
+
+                            "input_json_delta" -> sb.append(delta.optString("partial_json"))
+                            else -> Unit
+                        }
+                    }
+
+                    "content_block_stop" -> {
+                        val index = event.optInt("index", 0)
+                        val block = blocks[index]
+                        val full = accumulated[index]?.toString().orEmpty()
+                        when (block?.optString("type")) {
+                            "tool_use" -> {
+                                val input = if (full.isBlank()) "{}" else full
+                                callbacks.onToolUse(
+                                    Block.ToolUse(
+                                        id = block.optString("id"),
+                                        name = block.optString("name"),
+                                        inputJson = input
+                                    )
+                                )
+                            }
+
+                            else -> Unit
+                        }
+                    }
+
+                    "message_delta" -> {
+                        stopReason = event.optJSONObject("delta")?.optString("stop_reason") ?: stopReason
+                    }
+
+                    "message_stop" -> Unit
+
+                    "error" -> {
+                        val message = event.optJSONObject("error")?.optString("message")
+                            ?: event.toString()
+                        throw IOException("SSE error: $message")
+                    }
+                }
+            }
+            stopReason
+        }
+    }
+}

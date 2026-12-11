@@ -1,0 +1,32 @@
+package com.mmx.agent.data
+
+import android.content.Context
+
+class AppPrefs(context: Context) {
+    private val sp = context.getSharedPreferences("mmx_agent", Context.MODE_PRIVATE)
+
+    var baseUrl: String
+        get() = sp.getString("base_url", DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
+        set(value) = sp.edit().putString("base_url", value).apply()
+
+    var apiKey: String
+        get() = sp.getString("api_key", "") ?: ""
+        set(value) = sp.edit().putString("api_key", value).apply()
+
+    var model: String
+        get() = sp.getString("model", DEFAULT_MODEL) ?: DEFAULT_MODEL
+        set(value) = sp.edit().putString("model", value).apply()
+
+    var effort: String
+        get() = sp.getString("effort", "default") ?: "default"
+        set(value) = sp.edit().putString("effort", value).apply()
+
+    var shizukuGranted: Boolean
+        get() = sp.getBoolean("shizuku_granted", false)
+        set(value) = sp.edit().putBoolean("shizuku_granted", value).apply()
+
+    companion object {
+        const val DEFAULT_BASE_URL = "https://api.minimax.io/anthropic"
+        const val DEFAULT_MODEL = "MiniMax-M4"
+    }
+}
