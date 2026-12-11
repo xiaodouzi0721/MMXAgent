@@ -448,11 +448,7 @@ private fun AppBody(
 
     }
 
-    AnimatedVisibility(
-        visible = showModelSheet,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showModelSheet) {
         ModelSheet(
             current = model,
             reasoning = prefs.effort,
@@ -469,11 +465,7 @@ private fun AppBody(
         )
     }
 
-    AnimatedVisibility(
-        visible = showAttach,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showAttach) {
         AttachSheet(
             onPickImage = {
                 showAttach = false
@@ -493,11 +485,7 @@ private fun AppBody(
         )
     }
 
-    AnimatedVisibility(
-        visible = showSkills,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showSkills) {
         SkillSheet(
             skills = Skills.presets,
             onSelect = { skill ->
