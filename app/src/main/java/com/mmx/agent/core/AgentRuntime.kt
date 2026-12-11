@@ -13,8 +13,10 @@ import com.mmx.agent.ui.UiMessage
 import com.mmx.agent.ui.UiToolCall
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 class ApprovalRequest(
@@ -241,7 +243,7 @@ class AgentRuntime(
                         it.copy(toolCalls = it.toolCalls + UiToolCall(call.id, call.name, args))
                     }
 
-                    if (tools.requiresApproval(call.name)) {
+                    if (tools.requiresApproval(call.name, JSONObject(call.inputJson.ifBlank { "{}" }))) {
                         val approved = awaitApproval(call)
                         if (!approved) {
                             results.add(Block.ToolResult(call.id, "用户拒绝了这次操作", isError = true))
@@ -252,9 +254,9 @@ class AgentRuntime(
 
                     AgentService.update(context, "执行 ${call.name}")
 
-                    val output = runCatching {
-                        tools.execute(call.name, JSONObject(call.inputJson.ifBlank { "{}" }))
-                    }.getOrElse { throwable ->
+                    val output = try {
+                        withContext(Dispatchers.IO) { tools.execute(call.name, JSONObject(call.inputJson.ifBlank { "{}" })) }
+                    } catch (throwable: Throwable) {
                         ToolOutput("工具执行异常：${throwable.message}")
                     }
 

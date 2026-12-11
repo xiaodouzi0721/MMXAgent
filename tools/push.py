@@ -104,7 +104,8 @@ def main():
             "content": base64.b64encode(data).decode(),
             "encoding": "base64",
         })
-        mode = "100755" if os.access(full, os.X_OK) else "100644"
+        executable = os.access(full, os.X_OK) or rel.endswith(".sh") or rel == "gradlew"
+        mode = "100755" if executable else "100644"
         entries.append({"path": rel, "mode": mode, "type": "blob", "sha": blob["sha"]})
         uploaded += 1
 

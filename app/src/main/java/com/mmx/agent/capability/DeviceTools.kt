@@ -3,18 +3,20 @@ package com.mmx.agent.capability
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
+import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.Base64
 import com.mmx.agent.core.ToolOutput
 import com.mmx.agent.core.ToolSpec
+import com.mmx.agent.core.input.MmxImeService
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.ByteArrayOutputStream
-import java.io.File
 
 /**
- * Device tools exposed to the model. Everything runs through [ShellGateway],
- * i.e. a root shell on this device.
+ * Device tools exposed to the model. Everything privileged goes through
+ * [ShellGateway] (root via KernelSU).
  */
 class DeviceTools(private val context: Context) {
 
@@ -27,79 +29,114 @@ class DeviceTools(private val context: Context) {
 
     private var lastNodes: List<Node> = emptyList()
 
-    private val jsonStr = { JSONObject().put("type", "string") }
+    private val str = { JSONObject().put("type", "string") }
+    private val int = { JSONObject().put("type", "integer") }
 
     val specs: List<ToolSpec> = listOf(
-        ToolSpec(
+        spec(
             name = "screen_dump",
-            description = "读取当前屏幕的界面元素树，返回带 [eN] 编号的可见元素、文字和中心坐标。" +
-                "每次操作后界面可能变化，编号会失效，需要重新调用本工具。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject())
-                .put("required", org.json.JSONArray())
+            description = "读取当前屏幕的元素树：返回带 [eN] 编号的可见元素、文字和中心坐标。" +
+                "每次操作后界面可能变化，编号会失效，需要重新调用。",
+            inputSchema = obj(),
         ),
-        ToolSpec(
+        spec(
             name = "screen_shot",
-            description = "截取当前屏幕图片给你自己看（用于界面元素树读不出来、或被自定义绘制的界面）。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject())
-                .put("required", org.json.JSONArray())
+            description = "截一张当前屏幕的图给你自己看，适合元素树读不出来或自定义绘制的界面。",
+            inputSchema = obj(),
         ),
-        ToolSpec(
+        spec(
             name = "screen_tap",
-            description = "点击屏幕。优先传 index（来自 screen_dump 的编号），也可以直接传 x、y 坐标。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject()
-                    .put("index", JSONObject().put("type", "integer").put("description", "screen_dump 返回的元素编号，例如 3"))
-                    .put("x", JSONObject().put("type", "integer"))
-                    .put("y", JSONObject().put("type", "integer")))
-                .put("required", org.json.JSONArray())
+            description = "点击屏幕。优先传 index（screen_dump 的编号），也可以直接传 x、y。",
+            inputSchema = obj(
+                "index" to int().put("description", "元素编号，例如 3"),
+                "x" to int(),
+                "y" to int(),
+            ),
         ),
-        ToolSpec(
+        spec(
             name = "screen_swipe",
-            description = "滑动屏幕，用于滚动列表、切换页面。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject()
-                    .put("x1", JSONObject().put("type", "integer"))
-                    .put("y1", JSONObject().put("type", "integer"))
-                    .put("x2", JSONObject().put("type", "integer"))
-                    .put("y2", JSONObject().put("type", "integer"))
-                    .put("duration_ms", JSONObject().put("type", "integer").put("description", "默认 300")))
-                .put("required", org.json.JSONArray().put("x1").put("y1").put("x2").put("y2"))
+            description = "滑动屏幕：滚动列表、翻页、下拉刷新。从下往上滑 = 往下翻。",
+            inputSchema = obj(
+                "x1" to int(), "y1" to int(), "x2" to int(), "y2" to int(),
+                "duration_ms" to int().put("description", "默认 300"),
+            ),
+            required = listOf("x1", "y1", "x2", "y2"),
         ),
-        ToolSpec(
+        spec(
             name = "screen_text",
-            description = "向当前聚焦的输入框输入文字（中文、英文、表情都支持）。使用前先点击输入框让它获得焦点。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject().put("text", jsonStr()))
-                .put("required", org.json.JSONArray().put("text"))
+            description = "往当前聚焦的输入框输入文字（中文、英文、emoji 都行）。先点一下输入框再调用。",
+            inputSchema = obj("text" to str()),
+            required = listOf("text"),
         ),
-        ToolSpec(
+        spec(
             name = "app_launch",
-            description = "通过包名启动一个 App。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject().put("package", jsonStr()))
-                .put("required", org.json.JSONArray().put("package"))
+            description = "按包名启动 App。不知道包名时先用 app_list 查。",
+            inputSchema = obj("package" to str()),
+            required = listOf("package"),
         ),
-        ToolSpec(
+        spec(
+            name = "app_list",
+            description = "列出手机上已安装的第三方 App（名称 + 包名），用于找包名。",
+            inputSchema = obj(),
+        ),
+        spec(
+            name = "device_info",
+            description = "查看设备状态：电量/充电、屏幕状态、当前前台 App、存储空间、网络。",
+            inputSchema = obj(),
+        ),
+        spec(
+            name = "device_key",
+            description = "按一个系统按键。可用：back、home、recents、enter、delete、power、" +
+                "volume_up、volume_down、media_play_pause、media_next、media_prev。",
+            inputSchema = obj("key" to str()),
+            required = listOf("key"),
+        ),
+        spec(
+            name = "device_settings",
+            description = "读写系统设置。action=get 读取；action=put 修改（修改会让用户确认）。" +
+                "namespace 取 system / secure / global。",
+            inputSchema = obj(
+                "action" to str().put("description", "get 或 put"),
+                "namespace" to str(),
+                "key" to str(),
+                "value" to str(),
+            ),
+            required = listOf("action", "namespace", "key"),
+        ),
+        spec(
+            name = "device_clipboard",
+            description = "读写剪贴板。action=get 读当前内容，action=set 写入（需要 text）。",
+            inputSchema = obj("action" to str(), "text" to str()),
+            required = listOf("action"),
+        ),
+        spec(
+            name = "device_files",
+            description = "以 root 权限看文件。action=list 列目录，action=read 读文本文件（最多 20KB）。",
+            inputSchema = obj(
+                "action" to str(),
+                "path" to str().put("description", "例如 /sdcard/Download"),
+            ),
+            required = listOf("action", "path"),
+        ),
+        spec(
+            name = "open_url",
+            description = "用系统默认方式打开一个链接或深链，例如 https://… 或 weixin://…。",
+            inputSchema = obj("url" to str()),
+            required = listOf("url"),
+        ),
+        spec(
             name = "device_shell",
-            description = "以 root 权限执行一条 shell 命令，用于读文件、改系统设置、查看状态等。" +
-                "高风险：每条命令都会先请用户确认。",
-            inputSchema = JSONObject()
-                .put("type", "object")
-                .put("properties", JSONObject().put("command", jsonStr()))
-                .put("required", org.json.JSONArray().put("command"))
+            description = "以 root 权限执行一条 shell 命令。用于上面工具覆盖不到的场景。每条命令都会先请用户确认。",
+            inputSchema = obj("command" to str()),
+            required = listOf("command"),
         ),
     )
 
-    /** Tools that must be confirmed by the user before running. */
-    fun requiresApproval(name: String): Boolean = name == "device_shell"
+    fun requiresApproval(name: String, input: JSONObject): Boolean = when (name) {
+        "device_shell" -> true
+        "device_settings" -> input.optString("action") == "put"
+        else -> false
+    }
 
     fun execute(name: String, input: JSONObject): ToolOutput = when (name) {
         "screen_dump" -> dumpScreen()
@@ -108,21 +145,27 @@ class DeviceTools(private val context: Context) {
         "screen_swipe" -> swipe(input)
         "screen_text" -> typeText(input.optString("text"))
         "app_launch" -> launch(input.optString("package"))
+        "app_list" -> listApps()
+        "device_info" -> deviceInfo()
+        "device_key" -> pressKey(input.optString("key"))
+        "device_settings" -> handleSettings(input)
+        "device_clipboard" -> handleClipboard(input)
+        "device_files" -> handleFiles(input)
+        "open_url" -> openUrl(input.optString("url"))
         "device_shell" -> shell(input.optString("command"))
         else -> ToolOutput("未知工具: $name")
     }
 
-    // ---------------------------------------------------------------- tools
+    // ------------------------------------------------------------- screen
 
     private fun dumpScreen(): ToolOutput {
         ShellGateway.exec("uiautomator dump /data/local/tmp/mmx_ui.xml 2>&1", 20000)
         val read = ShellGateway.exec("cat /data/local/tmp/mmx_ui.xml", 8000)
-        val xml = read.output
-        if (!xml.contains("<hierarchy")) {
+        if (!read.output.contains("<hierarchy")) {
             return ToolOutput("读屏失败：${read.joined(600)}")
         }
         val size = ShellGateway.exec("wm size", 5000).output.trim()
-        parseNodes(xml)
+        parseNodes(read.output)
         if (lastNodes.isEmpty()) {
             return ToolOutput("$size\n当前界面没有可识别的元素，可以试试 screen_shot。")
         }
@@ -142,7 +185,7 @@ class DeviceTools(private val context: Context) {
         bitmap.compress(Bitmap.CompressFormat.JPEG, 72, stream)
         val base64 = Base64.encodeToString(stream.toByteArray(), Base64.NO_WRAP)
         return ToolOutput(
-            "截图 ${bitmap.width}x${bitmap.height}（已缩放，便于节省 token）",
+            "截图 ${bitmap.width}x${bitmap.height}（已缩放）",
             imageBase64 = base64,
             imageMediaType = "image/jpeg"
         )
@@ -166,31 +209,76 @@ class DeviceTools(private val context: Context) {
     }
 
     private fun swipe(input: JSONObject): ToolOutput {
-        val x1 = input.optInt("x1"); val y1 = input.optInt("y1")
-        val x2 = input.optInt("x2"); val y2 = input.optInt("y2")
+        val x1 = input.optInt("x1")
+        val y1 = input.optInt("y1")
+        val x2 = input.optInt("x2")
+        val y2 = input.optInt("y2")
         val duration = input.optInt("duration_ms", 300)
         val result = ShellGateway.exec("input swipe $x1 $y1 $x2 $y2 $duration")
         return ToolOutput(if (result.ok) "已滑动 ($x1,$y1) → ($x2,$y2)" else "滑动失败：${result.joined(300)}")
     }
 
+    // --------------------------------------------------------------- text
+
     private fun typeText(text: String): ToolOutput {
         if (text.isBlank()) return ToolOutput("没有要输入的文字")
-        val ascii = text.all { it.code in 32..126 }
-        if (ascii) {
+
+        if (text.all { it.code in 32..126 }) {
             val escaped = text.replace("\\", "\\\\").replace("'", "'\\''").replace(" ", "%s")
-            val result = ShellGateway.exec("input text '$escaped'")
-            return ToolOutput(if (result.ok) "已输入：$text" else "输入失败：${result.joined(300)}")
+            val result = ShellGateway.exec("input text '$escaped'", 8000)
+            if (result.ok) return ToolOutput("已输入：$text")
         }
-        // Non-ASCII: hand the text to the system clipboard, then paste.
+
+        typeViaIme(text)?.let { return it }
+
+        return pasteViaClipboard(text)
+    }
+
+    /** Switches to our IME, commits the text, then switches the IME back. */
+    private fun typeViaIme(text: String): ToolOutput? {
+        if (MmxImeService.commit(text)) {
+            return ToolOutput("已输入（IME 通道）：$text")
+        }
+
+        val previous = ShellGateway.exec("settings get secure default_input_method", 5000)
+            .output.trim().ifBlank { "" }
+        ShellGateway.exec("ime enable ${MmxImeService.IME_ID}", 8000)
+        ShellGateway.exec("ime set ${MmxImeService.IME_ID}", 8000)
+
+        var connected = false
+        repeat(25) {
+            if (MmxImeService.isConnected()) {
+                connected = true
+                return@repeat
+            }
+            Thread.sleep(120)
+        }
+        if (!connected) {
+            if (previous.isNotBlank() && previous != MmxImeService.IME_ID) {
+                ShellGateway.exec("ime set $previous", 8000)
+            }
+            return null
+        }
+
+        val ok = MmxImeService.commit(text)
+        if (previous.isNotBlank() && previous != MmxImeService.IME_ID) {
+            ShellGateway.exec("ime set $previous", 8000)
+        }
+        return if (ok) ToolOutput("已输入（IME 通道）：$text") else null
+    }
+
+    private fun pasteViaClipboard(text: String): ToolOutput {
         runCatching {
             val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
             cm.setPrimaryClip(ClipData.newPlainText("mmx", text))
-        }.onFailure { return ToolOutput("写入剪贴板失败：${it.message}") }
+        }.onFailure { return ToolOutput("输入失败，写入剪贴板也失败：${it.message}") }
         val result = ShellGateway.exec("input keyevent 279")
         return ToolOutput(
             if (result.ok) "已通过剪贴板粘贴：$text" else "粘贴失败：${result.joined(300)}"
         )
     }
+
+    // ---------------------------------------------------------------- apps
 
     private fun launch(pkg: String): ToolOutput {
         if (pkg.isBlank()) return ToolOutput("缺少包名")
@@ -199,9 +287,116 @@ class DeviceTools(private val context: Context) {
             20000
         )
         val ok = result.output.contains("Events injected: 1") || result.output.contains(":Sending")
+        return ToolOutput(if (ok) "已启动 $pkg" else "启动失败：${result.joined(400)}")
+    }
+
+    private fun listApps(): ToolOutput {
+        val packages = ShellGateway.exec("pm list packages -3", 15000).output
+            .lineSequence()
+            .mapNotNull { it.removePrefix("package:").trim().takeIf { p -> p.isNotBlank() } }
+            .toList()
+        if (packages.isEmpty()) return ToolOutput("没读到已安装应用列表")
+        val pm = context.packageManager
+        val lines = packages.mapNotNull { pkg ->
+            val label = runCatching {
+                pm.getApplicationInfo(pkg, 0).loadLabel(pm).toString()
+            }.getOrDefault(pkg)
+            "$label — $pkg"
+        }.sorted()
+        return ToolOutput("已安装第三方 App ${lines.size} 个：\n" + lines.joinToString("\n"))
+    }
+
+    // -------------------------------------------------------------- device
+
+    private fun deviceInfo(): ToolOutput {
+        val battery = ShellGateway.exec("dumpsys battery | grep -E 'level|status|temperature'", 8000).output
+        val power = ShellGateway.exec("dumpsys power | grep -E 'mWakefulness='", 8000).output
+        val focus = ShellGateway.exec("dumpsys window | grep mCurrentFocus", 8000).output
+        val storage = ShellGateway.exec("df -h /sdcard | tail -1", 8000).output
+        val net = ShellGateway.exec("dumpsys connectivity | grep -E 'Active default network|NetworkAgentInfo' | head -3", 8000).output
         return ToolOutput(
-            if (ok) "已启动 $pkg" else "启动失败：${result.joined(400)}"
+            buildString {
+                appendLine("电量：${battery.trim()}")
+                appendLine("屏幕：${power.trim()}")
+                appendLine("前台：${focus.trim()}")
+                appendLine("存储：${storage.trim()}")
+                append("网络：${net.trim()}")
+            }.trim()
         )
+    }
+
+    private fun pressKey(key: String): ToolOutput {
+        val code = KEYCODES[key.lowercase()]
+            ?: return ToolOutput("不认识的按键：$key。可用：${KEYCODES.keys.joinToString(", ")}")
+        val result = ShellGateway.exec("input keyevent $code")
+        return ToolOutput(if (result.ok) "已按下 $key" else "按键失败：${result.joined(300)}")
+    }
+
+    private fun handleSettings(input: JSONObject): ToolOutput {
+        val action = input.optString("action")
+        val namespace = input.optString("namespace", "system")
+        val key = input.optString("key")
+        if (key.isBlank()) return ToolOutput("缺少 key")
+        return when (action) {
+            "get" -> {
+                val result = ShellGateway.exec("settings get $namespace $key", 8000)
+                ToolOutput("$namespace/$key = ${result.output.trim().ifBlank { "(空)" }}")
+            }
+
+            "put" -> {
+                val value = input.optString("value")
+                val result = ShellGateway.exec("settings put $namespace $key '$value'", 8000)
+                ToolOutput(if (result.ok) "已设置 $namespace/$key = $value" else "设置失败：${result.joined(300)}")
+            }
+
+            else -> ToolOutput("action 只能是 get 或 put")
+        }
+    }
+
+    private fun handleClipboard(input: JSONObject): ToolOutput {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        return when (input.optString("action")) {
+            "get" -> {
+                val clip = runCatching { cm.primaryClip }.getOrNull()
+                val text = clip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.text?.toString()
+                ToolOutput(if (text.isNullOrBlank()) "剪贴板是空的（或没有读取权限）" else "剪贴板内容：\n$text")
+            }
+
+            "set" -> {
+                val text = input.optString("text")
+                if (text.isBlank()) return ToolOutput("缺少 text")
+                runCatching { cm.setPrimaryClip(ClipData.newPlainText("mmx", text)) }
+                    .getOrElse { return ToolOutput("写入剪贴板失败：${it.message}") }
+                ToolOutput("已写入剪贴板")
+            }
+
+            else -> ToolOutput("action 只能是 get 或 set")
+        }
+    }
+
+    private fun handleFiles(input: JSONObject): ToolOutput {
+        val path = input.optString("path")
+        if (path.isBlank()) return ToolOutput("缺少 path")
+        if (path.contains("..")) return ToolOutput("路径里不允许 ..")
+        return when (input.optString("action")) {
+            "list" -> {
+                val result = ShellGateway.exec("ls -la '$path' 2>&1 | head -80", 10000)
+                ToolOutput(result.joined(4000))
+            }
+
+            "read" -> {
+                val result = ShellGateway.exec("head -c 20000 '$path' 2>&1", 12000)
+                ToolOutput(result.joined(8000))
+            }
+
+            else -> ToolOutput("action 只能是 list 或 read")
+        }
+    }
+
+    private fun openUrl(url: String): ToolOutput {
+        if (url.isBlank()) return ToolOutput("缺少 url")
+        val result = ShellGateway.exec("am start -a android.intent.action.VIEW -d '$url' 2>&1", 15000)
+        return ToolOutput(if (result.ok) "已打开 $url" else "打开失败：${result.joined(400)}")
     }
 
     private fun shell(command: String): ToolOutput {
@@ -210,7 +405,33 @@ class DeviceTools(private val context: Context) {
         return ToolOutput("exit=${result.code}\n${result.joined(6000)}")
     }
 
-    // --------------------------------------------------------------- helpers
+    // ------------------------------------------------------------- helpers
+
+    private fun obj(vararg pairs: Pair<String, JSONObject>): JSONObject {
+        val props = JSONObject()
+        pairs.forEach { (k, v) -> props.put(k, v) }
+        return JSONObject()
+            .put("type", "object")
+            .put("properties", props)
+            .put("required", JSONArray())
+    }
+
+    private fun obj(): JSONObject = JSONObject()
+        .put("type", "object")
+        .put("properties", JSONObject())
+        .put("required", JSONArray())
+
+    private fun spec(
+        name: String,
+        description: String,
+        inputSchema: JSONObject,
+        required: List<String> = emptyList(),
+    ): ToolSpec {
+        if (required.isNotEmpty()) {
+            inputSchema.put("required", JSONArray(required))
+        }
+        return ToolSpec(name, description, inputSchema)
+    }
 
     private fun parseNodes(xml: String) {
         val nodes = mutableListOf<Node>()
@@ -224,23 +445,21 @@ class DeviceTools(private val context: Context) {
             val desc = attrs["content-desc"].orEmpty()
             val label = text.ifBlank { desc }
             val clickable = attrs["clickable"] == "true"
-            val bounds = attrs["bounds"].orEmpty()
             if (label.isBlank() && !clickable) return@forEach
-            if (label.isBlank() && clickable && attrs["class"].orEmpty().contains("Layout")) {
-                // bare clickable containers carry no information for the model
-                return@forEach
-            }
-            val numbers = Regex("-?\\d+").findAll(bounds).map { it.value.toInt() }.toList()
+            if (label.isBlank() && clickable && attrs["class"].orEmpty().contains("Layout")) return@forEach
+            val numbers = Regex("-?\\d+").findAll(attrs["bounds"].orEmpty()).map { it.value.toInt() }.toList()
             if (numbers.size < 4) return@forEach
-            val centerX = (numbers[0] + numbers[2]) / 2
-            val centerY = (numbers[1] + numbers[3]) / 2
             index++
             nodes.add(
                 Node(
                     index = index,
                     label = label.ifBlank { "(可点击区域)" }.take(60),
                     clickable = clickable,
-                    bounds = intArrayOf(centerX, centerY, numbers[0], numbers[1], numbers[2], numbers[3])
+                    bounds = intArrayOf(
+                        (numbers[0] + numbers[2]) / 2,
+                        (numbers[1] + numbers[3]) / 2,
+                        numbers[0], numbers[1], numbers[2], numbers[3]
+                    )
                 )
             )
         }
@@ -265,5 +484,21 @@ class DeviceTools(private val context: Context) {
 
     fun clearScreenCache() {
         lastNodes = emptyList()
+    }
+
+    companion object {
+        private val KEYCODES = mapOf(
+            "back" to 4,
+            "home" to 3,
+            "recents" to 187,
+            "enter" to 66,
+            "delete" to 67,
+            "power" to 26,
+            "volume_up" to 24,
+            "volume_down" to 25,
+            "media_play_pause" to 85,
+            "media_next" to 87,
+            "media_prev" to 88,
+        )
     }
 }
