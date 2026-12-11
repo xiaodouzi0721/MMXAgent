@@ -57,6 +57,16 @@ class SessionStore(context: Context) {
     fun title(id: String): String =
         runCatching { JSONObject(File(dir, "$id.json").readText()).optString("title") }.getOrDefault("新会话")
 
+    fun rename(id: String, title: String) {
+        val file = File(dir, "$id.json")
+        if (!file.exists()) return
+        runCatching {
+            val json = JSONObject(file.readText())
+            json.put("title", title)
+            file.writeText(json.toString())
+        }
+    }
+
     fun delete(id: String) {
         runCatching { File(dir, "$id.json").delete() }
     }

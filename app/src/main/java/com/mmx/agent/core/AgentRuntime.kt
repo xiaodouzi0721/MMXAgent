@@ -114,6 +114,14 @@ class AgentRuntime(
         sessionList = sessions.list()
     }
 
+    fun renameSession(id: String, newTitle: String) {
+        val trimmed = newTitle.trim().take(40)
+        if (trimmed.isBlank()) return
+        sessions.rename(id, trimmed)
+        if (id == sessionId) title = trimmed
+        sessionList = sessions.list()
+    }
+
     fun deleteSession(id: String) {
         sessions.delete(id)
         sessionList = sessions.list()

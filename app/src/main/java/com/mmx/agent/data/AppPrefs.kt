@@ -21,6 +21,10 @@ class AppPrefs(context: Context) {
         get() = sp.getString("effort", "default") ?: "default"
         set(value) = sp.edit().putString("effort", value).apply()
 
+    var adminKey: String
+        get() = sp.getString("admin_key", "") ?: ""
+        set(value) = sp.edit().putString("admin_key", value).apply()
+
     var maxTokens: Int
         get() = sp.getInt("max_tokens", 8192)
         set(value) = sp.edit().putInt("max_tokens", value).apply()

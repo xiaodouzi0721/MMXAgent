@@ -28,6 +28,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,6 +36,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -136,6 +138,9 @@ private fun AppBody(
     var pendingImageType by remember { mutableStateOf("image/jpeg") }
     var pendingFile by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
+    var sessionMenu by remember { mutableStateOf<SessionItem?>(null) }
+    var renaming by remember { mutableStateOf<SessionItem?>(null) }
+    var renameText by remember { mutableStateOf("") }
     var a11yReady by remember { mutableStateOf(MmxA11yService.isReady()) }
     var showPermPrompt by remember { mutableStateOf(false) }
     var allowChatOnly by remember { mutableStateOf(false) }
@@ -239,25 +244,29 @@ private fun AppBody(
         }
     }
 
+    val voiceStarter = remember { mutableStateOf<() -> Unit>({}) }
     val audioPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
-        if (!granted) {
+        if (granted) {
+            voiceStarter.value()
+        } else {
             Toast.makeText(context, "需要麦克风权限才能语音输入", Toast.LENGTH_SHORT).show()
         }
     }
 
-    fun startVoice() {
+    val startVoice: () -> Unit = {
         if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             audioPermission.launch(Manifest.permission.RECORD_AUDIO)
-            return
+        } else {
+            voice.start(
+                onPartial = { input = TextFieldValue(it) },
+                onFinal = { input = TextFieldValue(it) },
+                onError = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+            )
         }
-        voice.start(
-            onPartial = { input = TextFieldValue(it) },
-            onFinal = { input = TextFieldValue(it) },
-            onError = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
-        )
     }
+    LaunchedEffect(Unit) { voiceStarter.value = { startVoice() } }
 
     LaunchedEffect(runtime.permissionNeeded) {
         if (runtime.permissionNeeded) {
@@ -312,7 +321,7 @@ private fun AppBody(
                             showHome = false
                             scope.launch { drawerState.close() }
                         },
-                        onDelete = { item -> pendingDelete = item },
+                        onDelete = { item -> sessionMenu = item },
                         onNewChat = {
                             runtime.newSession()
                             input = TextFieldValue("")
@@ -628,6 +637,58 @@ private fun AppBody(
                     showPermPrompt = false
                 }) {
                     Text("先聊天", color = Mmx.InkSoft)
+                }
+            }
+        )
+    }
+
+    sessionMenu?.let { item ->
+        AlertDialog(
+            onDismissRequest = { sessionMenu = null },
+            title = { Text("会话操作", fontSize = 17.sp, color = Mmx.Ink) },
+            text = { Text("「${item.title}」", fontSize = 14.sp, color = Mmx.InkSoft) },
+            confirmButton = {
+                TextButton(onClick = {
+                    renameText = item.title
+                    renaming = item
+                    sessionMenu = null
+                }) { Text("重命名", color = Mmx.Ink) }
+            },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = {
+                        pendingDelete = item
+                        sessionMenu = null
+                    }) { Text("删除", color = Mmx.Danger) }
+                    TextButton(onClick = { sessionMenu = null }) {
+                        Text("取消", color = Mmx.InkSoft)
+                    }
+                }
+            }
+        )
+    }
+
+    renaming?.let { item ->
+        AlertDialog(
+            onDismissRequest = { renaming = null },
+            title = { Text("重命名会话", fontSize = 17.sp, color = Mmx.Ink) },
+            text = {
+                OutlinedTextField(
+                    value = renameText,
+                    onValueChange = { renameText = it },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    runtime.renameSession(item.id, renameText)
+                    renaming = null
+                }) { Text("保存", color = Mmx.Ink) }
+            },
+            dismissButton = {
+                TextButton(onClick = { renaming = null }) {
+                    Text("取消", color = Mmx.InkSoft)
                 }
             }
         )
