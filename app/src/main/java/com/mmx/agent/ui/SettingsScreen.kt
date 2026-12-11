@@ -1,5 +1,6 @@
 package com.mmx.agent.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -60,6 +61,7 @@ fun SettingsScreen(
     var apiKey by remember { mutableStateOf(prefs.apiKey) }
     var model by remember { mutableStateOf(prefs.model) }
     var maxTokens by remember { mutableStateOf(prefs.maxTokens.toString()) }
+    var keyVisible by remember { mutableStateOf(false) }
 
     var rootReady by remember { mutableStateOf(ShellGateway.rootGranted()) }
     var rootBusy by remember { mutableStateOf(false) }
@@ -75,6 +77,11 @@ fun SettingsScreen(
         prefs.apiKey = apiKey.trim()
         prefs.model = model.trim()
         prefs.maxTokens = maxTokens.toIntOrNull() ?: 8192
+    }
+
+    BackHandler {
+        saveModel()
+        onBack()
     }
 
     Column(
@@ -118,7 +125,7 @@ fun SettingsScreen(
 
         OutlinedTextField(
             value = baseUrl,
-            onValueChange = { baseUrl = it },
+            onValueChange = { baseUrl = it; prefs.baseUrl = it.trim() },
             label = { Text("Base URL") },
             singleLine = true,
             modifier = Modifier
@@ -127,9 +134,20 @@ fun SettingsScreen(
         )
         OutlinedTextField(
             value = apiKey,
-            onValueChange = { apiKey = it },
+            onValueChange = { apiKey = it; prefs.apiKey = it.trim() },
             label = { Text("API Key") },
             singleLine = true,
+            visualTransformation = if (keyVisible) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            trailingIcon = {
+                Text(
+                    text = if (keyVisible) "隐藏" else "显示",
+                    fontSize = 12.sp,
+                    color = Mmx.InkSoft,
+                    modifier = Modifier
+                        .padding(end = 12.dp)
+                        .clickable { keyVisible = !keyVisible }
+                )
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
@@ -151,12 +169,19 @@ fun SettingsScreen(
         }
         OutlinedTextField(
             value = maxTokens,
-            onValueChange = { maxTokens = it.filter(Char::isDigit) },
+            onValueChange = { maxTokens = it.filter(Char::isDigit); prefs.maxTokens = it.toIntOrNull() ?: 8192 },
             label = { Text("单次最大输出 tokens") },
             singleLine = true,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 4.dp)
+        )
+
+        Text(
+            text = "改动会自动保存",
+            fontSize = 11.sp,
+            color = Mmx.InkFaint,
+            modifier = Modifier.padding(start = 18.dp, top = 6.dp)
         )
 
         SectionTitle("权限与能力")
