@@ -272,8 +272,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = com.mmx.agent.core.z("手机上的 MiniMax Agent：用无障碍读屏、点击、输入，必要时用 root 执行系统命令。") +
-                    com.mmx.agent.core.z("引擎是自己写的 Kotlin agent loop，按 MiniMax 的 Anthropic 兼容接口通信。"),
+                text = T.s("about.desc"),
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
                 color = Mmx.InkSoft

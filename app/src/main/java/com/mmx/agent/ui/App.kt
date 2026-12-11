@@ -395,12 +395,16 @@ private fun AppBody(
             AnimatedContent(
                 targetState = screen,
                 transitionSpec = {
+                    if (targetState == Screen.Settings || initialState == Screen.Settings) {
+                        fadeIn(animationSpec = tween(180)) togetherWith fadeOut(animationSpec = tween(120))
+                    } else {
                     val forward = targetState.ordinal >= initialState.ordinal
                     val dir = if (forward) 1 else -1
                     (slideInHorizontally(animationSpec = tween(240)) { w -> dir * w / 8 } +
                         fadeIn(animationSpec = tween(220))) togetherWith
                         (slideOutHorizontally(animationSpec = tween(200)) { w -> -dir * w / 12 } +
                             fadeOut(animationSpec = tween(160)))
+                    }
                 },
                 label = "screen"
             ) { target ->

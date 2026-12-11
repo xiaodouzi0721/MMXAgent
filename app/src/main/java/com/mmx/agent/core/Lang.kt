@@ -123,6 +123,8 @@ object T {
         "common.filePending" to "文件待发送",
         "common.bothPending" to "图片 + 文件待发送",
         "common.imageAttached" to "已附 %d 张图片",
+        "usage.inout" to "输入 %d · 输出 %d",
+        "about.desc" to "手机上的 MiniMax Agent：用无障碍读屏、点击、输入，必要时用 root 执行系统命令。引擎是自己写的 Kotlin agent loop，按 MiniMax 的 Anthropic 兼容接口通信。",
     )
 
     private val en = mapOf(
@@ -234,6 +236,8 @@ object T {
         "common.filePending" to "File ready",
         "common.bothPending" to "Image + file ready",
         "common.imageAttached" to "%d image(s) attached",
+        "usage.inout" to "In %d · Out %d",
+        "about.desc" to "MiniMax Agent on your phone: reads the screen, taps and types through accessibility, and runs shell commands when root is available. The agent loop is written in Kotlin and talks to MiniMax's Anthropic-compatible API.",
     )
 
     fun s(key: String): String = (if (isEnglish()) en[key] else zh[key]) ?: zh[key] ?: key
