@@ -48,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -101,10 +102,19 @@ fun SettingsScreen(
     var updateState by remember { mutableStateOf<UpdateChecker.State>(UpdateChecker.State.Idle) }
 
 
+    var fadeIn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { fadeIn = true }
+    val screenAlpha by androidx.compose.animation.core.animateFloatAsState(
+        targetValue = if (fadeIn) 1f else 0f,
+        animationSpec = androidx.compose.animation.core.tween(170),
+        label = "settingsFade"
+    )
+
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Mmx.Page)
+            .alpha(screenAlpha)
             .statusBarsPadding()
             .verticalScroll(rememberScrollState())
             .navigationBarsPadding()

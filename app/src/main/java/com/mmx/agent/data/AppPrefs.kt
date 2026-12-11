@@ -39,6 +39,11 @@ class AppPrefs(context: Context) {
             else -> 0
         }
 
+    /** 工具审批默认同意（默认开启，可在设置里关掉）。 */
+    var autoApprove: Boolean
+        get() = sp.getBoolean("auto_approve", true)
+        set(value) = sp.edit().putBoolean("auto_approve", value).apply()
+
     var language: String
         get() = sp.getString("language", "") ?: ""
         set(value) = sp.edit().putString("language", value).apply()

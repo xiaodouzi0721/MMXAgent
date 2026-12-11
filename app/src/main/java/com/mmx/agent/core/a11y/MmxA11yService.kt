@@ -36,6 +36,7 @@ class MmxA11yService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         instance = this
+        serviceContext = this
     }
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) = Unit
@@ -165,6 +166,20 @@ class MmxA11yService : AccessibilityService() {
         var instance: MmxA11yService? = null
             private set
 
-        fun isReady(): Boolean = instance != null
+        @Volatile
+        var serviceContext: android.content.Context? = null
+
+        fun isReady(): Boolean {
+            if (instance != null) return true
+            // 实例还没绑上但系统已经启用：也算可用，避免误弹“去开权限”
+            return runCatching {
+                val ctx = serviceContext ?: return false
+                val enabled = android.provider.Settings.Secure.getString(
+                    ctx.contentResolver,
+                    android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES
+                ) ?: ""
+                enabled.contains(ctx.packageName + "/")
+            }.getOrDefault(false)
+        }
     }
 }

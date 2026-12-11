@@ -348,6 +348,7 @@ class AgentRuntime(
     }
 
     private suspend fun awaitApproval(call: Block.ToolUse): Boolean {
+        if (prefs.autoApprove) return true
         val deferred = CompletableDeferred<Boolean>()
         approval = ApprovalRequest(call.name, prettyArgs(call.inputJson), deferred)
         AgentService.update(context, "等待你确认：${call.name}")

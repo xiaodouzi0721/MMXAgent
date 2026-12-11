@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -186,6 +187,7 @@ private fun AppBody(
     val messages = runtime.messages
     val chatOpen = messages.isNotEmpty() && !showHome
     val keyboard = LocalSoftwareKeyboardController.current
+    val focusManager = androidx.compose.ui.platform.LocalFocusManager.current
 
     val screen = when {
         showSettings -> Screen.Settings
@@ -215,9 +217,14 @@ private fun AppBody(
             }
             drawerState.isOpen -> {
                 scope.launch { drawerState.close() }
+                showHome = true
                 true
             }
-            chatOpen -> { showHome = true; true }
+            chatOpen -> {
+                // 对话里返回先去会话列表，而不是一个看起来像新会话的空首页
+                scope.launch { drawerState.open() }
+                true
+            }
             else -> false
         }
     })
@@ -286,7 +293,8 @@ private fun AppBody(
 
     LaunchedEffect(runtime.permissionNeeded) {
         if (runtime.permissionNeeded) {
-            showPermPrompt = true
+            a11yReady = MmxA11yService.isReady()
+            if (!a11yReady) showPermPrompt = true
             runtime.clearPermissionNeeded()
         }
     }
@@ -375,7 +383,7 @@ private fun AppBody(
                 targetState = screen,
                 transitionSpec = {
                     if (targetState == Screen.Settings || initialState == Screen.Settings) {
-                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(120))
+                        androidx.compose.animation.EnterTransition.None togetherWith androidx.compose.animation.ExitTransition.None
                     } else {
                     val forward = targetState.ordinal >= initialState.ordinal
                     val dir = if (forward) 1 else -1
@@ -414,7 +422,7 @@ private fun AppBody(
                         input = input,
                         onInputChange = { input = it },
                         onSend = { send() },
-                        onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
+                        onOpenDrawer = { focusManager.clearFocus(); keyboard?.hide(); scope.launch { drawerState.open() } },
                         onNewChat = {
                             runtime.newSession()
                             input = TextFieldValue("")
@@ -439,7 +447,7 @@ private fun AppBody(
                         onSend = { send() },
                         onAttach = { keyboard?.hide(); showAttach = true },
                         onModelClick = { keyboard?.hide(); showModelSheet = true },
-                        onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
+                        onOpenDrawer = { focusManager.clearFocus(); keyboard?.hide(); scope.launch { drawerState.open() } },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
                         onVoice = { },
@@ -456,6 +464,7 @@ private fun AppBody(
                 color = Mmx.SurfaceMuted,
                 modifier = Modifier
                     .align(Alignment.BottomStart)
+                    .imePadding()
                     .padding(start = 20.dp, bottom = 186.dp)
             ) {
                 Row(
