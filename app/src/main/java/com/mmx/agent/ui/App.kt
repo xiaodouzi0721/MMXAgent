@@ -5,9 +5,21 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.util.Base64
 import android.widget.Toast
+
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -17,9 +29,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
@@ -30,16 +40,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontFamily
@@ -52,6 +63,8 @@ import com.mmx.agent.core.a11y.MmxA11yService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+private enum class Screen { Home, Chat, Settings }
 
 @Composable
 fun App() {
@@ -71,9 +84,10 @@ fun App() {
         SideEffect {
             val window = (view.context as? android.app.Activity)?.window
             if (window != null) {
-                android.util.Log.d("MMXTheme", "dark=$dark")
-                androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !dark
-                androidx.core.view.WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !dark
+                androidx.core.view.WindowCompat.getInsetsController(window, view)
+                    .isAppearanceLightStatusBars = !dark
+                androidx.core.view.WindowCompat.getInsetsController(window, view)
+                    .isAppearanceLightNavigationBars = !dark
             }
         }
         AppBody(
@@ -87,6 +101,7 @@ fun App() {
     }
 }
 
+@OptIn(ExperimentalAnimationApi::class)
 @Composable
 private fun AppBody(
     app: MmxApp,
@@ -97,8 +112,10 @@ private fun AppBody(
     val prefs = app.prefs
     val runtime = app.runtime
 
+
     var model by remember { mutableStateOf(prefs.model) }
     var input by remember { mutableStateOf(TextFieldValue("")) }
+    var showHome by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
     var showModelSheet by remember { mutableStateOf(false) }
     var showAttach by remember { mutableStateOf(false) }
@@ -115,8 +132,40 @@ private fun AppBody(
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
     val messages = runtime.messages
-    val chatOpen = messages.isNotEmpty()
+    val chatOpen = messages.isNotEmpty() && !showHome
     val voice = remember { VoiceController(context) }
+
+    val screen = when {
+        showSettings -> Screen.Settings
+        chatOpen -> Screen.Chat
+        else -> Screen.Home
+    }
+
+    // 返回层级：面板 → 页面 → 首页 → 桌面
+    val backAction = rememberUpdatedState(newValue = {
+        when {
+            showModelSheet -> { showModelSheet = false; true }
+            showAttach -> { showAttach = false; true }
+            showSkills -> { showSkills = false; true }
+            showSearch -> { showSearch = false; true }
+            showActivity -> { showActivity = false; true }
+            showAbout -> { showAbout = false; true }
+            runtime.approval != null -> { runtime.resolveApproval(false); true }
+            pendingDelete != null -> { pendingDelete = null; true }
+            showSettings -> {
+                showSettings = false
+                model = prefs.model
+                true
+            }
+            chatOpen -> { showHome = true; true }
+            else -> false
+        }
+    })
+
+    DisposableEffect(Unit) {
+        app.backHandler = { backAction.value() }
+        onDispose { app.backHandler = null }
+    }
 
     val imagePicker = rememberLauncherForActivityResult(
         ActivityResultContracts.PickVisualMedia()
@@ -147,15 +196,16 @@ private fun AppBody(
                 val text = withContext(Dispatchers.IO) {
                     runCatching {
                         context.contentResolver.openInputStream(uri)?.use { stream ->
-                            val bytes = stream.readBytes()
-                            String(bytes, Charsets.UTF_8).take(20_000)
+                            String(stream.readBytes(), Charsets.UTF_8).take(20_000)
                         }
                     }.getOrNull()
                 }
                 val name = runCatching {
                     context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
                         if (cursor.moveToFirst()) {
-                            cursor.getString(cursor.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME))
+                            cursor.getString(
+                                cursor.getColumnIndexOrThrow(android.provider.OpenableColumns.DISPLAY_NAME)
+                            )
                         } else null
                     }
                 }.getOrNull() ?: "文件"
@@ -208,29 +258,16 @@ private fun AppBody(
 
         if (composed.isEmpty() && pendingImage == null) return
         input = TextFieldValue("")
+        showHome = false
         runtime.send(scope, composed, pendingImage, pendingImageType)
         pendingImage = null
         pendingFile = null
     }
 
-    if (showSettings) {
-        SettingsScreen(
-            prefs = prefs,
-            runtime = runtime,
-            themeMode = themeMode,
-            onThemeChange = onThemeChange,
-            onBack = {
-                showSettings = false
-                model = prefs.model
-            }
-        )
-        return
-    }
-
     Box(modifier = Modifier.fillMaxSize().background(Mmx.Surface)) {
         ModalNavigationDrawer(
             drawerState = drawerState,
-            gesturesEnabled = true,
+            gesturesEnabled = screen != Screen.Settings,
             drawerContent = {
                 ModalDrawerSheet(
                     drawerShape = RoundedCornerShape(topEnd = 26.dp, bottomEnd = 26.dp),
@@ -244,6 +281,8 @@ private fun AppBody(
                             runtime.openSession(item.id)
                             input = TextFieldValue("")
                             pendingImage = null
+                            pendingFile = null
+                            showHome = false
                             scope.launch { drawerState.close() }
                         },
                         onDelete = { item -> pendingDelete = item },
@@ -252,6 +291,7 @@ private fun AppBody(
                             input = TextFieldValue("")
                             pendingImage = null
                             pendingFile = null
+                            showHome = false
                             scope.launch { drawerState.close() }
                         },
                         onSettings = {
@@ -278,47 +318,71 @@ private fun AppBody(
                 }
             }
         ) {
-            if (chatOpen) {
-                ChatScreen(
-                    title = runtime.title,
-                    messages = messages,
-                    model = model,
-                    effort = prefs.effort,
-                    input = input,
-                    onInputChange = { input = it },
-                    onSend = { send() },
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onNewChat = {
-                        runtime.newSession()
-                        input = TextFieldValue("")
-                        pendingImage = null
-                        pendingFile = null
-                    },
-                    onModelClick = { showModelSheet = true },
-                    onAttach = { showAttach = true },
-                    onMore = { showActivity = true },
-                    busy = runtime.busy,
-                    onStop = { runtime.stop() },
-                    onVoice = { startVoice() }
-                )
-            } else {
-                HomeScreen(
-                    model = model,
-                    effort = prefs.effort,
-                    input = input,
-                    onInputChange = { input = it },
-                    onSend = { send() },
-                    onAttach = { showAttach = true },
-                    onModelClick = { showModelSheet = true },
-                    onOpenDrawer = { scope.launch { drawerState.open() } },
-                    busy = runtime.busy,
-                    onStop = { runtime.stop() },
-                    onVoice = { startVoice() }
-                )
+            AnimatedContent(
+                targetState = screen,
+                transitionSpec = {
+                    val forward = targetState.ordinal >= initialState.ordinal
+                    val dir = if (forward) 1 else -1
+                    (slideInHorizontally(animationSpec = tween(240)) { w -> dir * w / 8 } +
+                        fadeIn(animationSpec = tween(220))) togetherWith
+                        (slideOutHorizontally(animationSpec = tween(200)) { w -> -dir * w / 12 } +
+                            fadeOut(animationSpec = tween(160)))
+                },
+                label = "screen"
+            ) { target ->
+                when (target) {
+                    Screen.Settings -> SettingsScreen(
+                        prefs = prefs,
+                        runtime = runtime,
+                        themeMode = themeMode,
+                        onThemeChange = onThemeChange,
+                        onBack = {
+                            showSettings = false
+                            model = prefs.model
+                        }
+                    )
+
+                    Screen.Chat -> ChatScreen(
+                        title = runtime.title,
+                        messages = messages,
+                        model = model,
+                        effort = prefs.effort,
+                        input = input,
+                        onInputChange = { input = it },
+                        onSend = { send() },
+                        onOpenDrawer = { scope.launch { drawerState.open() } },
+                        onNewChat = {
+                            runtime.newSession()
+                            input = TextFieldValue("")
+                            pendingImage = null
+                            pendingFile = null
+                            showHome = false
+                        },
+                        onModelClick = { showModelSheet = true },
+                        onAttach = { showAttach = true },
+                        onMore = { showActivity = true },
+                        busy = runtime.busy,
+                        onStop = { runtime.stop() },
+                        onVoice = { startVoice() }
+                    )
+
+                    Screen.Home -> HomeScreen(
+                        model = model,
+                        effort = prefs.effort,
+                        input = input,
+                        onInputChange = { input = it },
+                        onSend = { send() },
+                        onAttach = { showAttach = true },
+                        onModelClick = { showModelSheet = true },
+                        onOpenDrawer = { scope.launch { drawerState.open() } },
+                        busy = runtime.busy,
+                        onStop = { runtime.stop() },
+                        onVoice = { startVoice() }
+                    )
+                }
             }
         }
 
-        // 待发送的附件提示
         if (pendingImage != null || pendingFile != null) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
@@ -354,7 +418,7 @@ private fun AppBody(
             }
         }
 
-        if (!a11yReady) {
+        if (!a11yReady && drawerState.currentValue == DrawerValue.Closed) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = Mmx.SurfaceMuted,
@@ -376,7 +440,11 @@ private fun AppBody(
         }
     }
 
-    if (showModelSheet) {
+    AnimatedVisibility(
+        visible = showModelSheet,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         ModelSheet(
             current = model,
             reasoning = prefs.effort,
@@ -393,7 +461,11 @@ private fun AppBody(
         )
     }
 
-    if (showAttach) {
+    AnimatedVisibility(
+        visible = showAttach,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         AttachSheet(
             onPickImage = {
                 showAttach = false
@@ -413,7 +485,11 @@ private fun AppBody(
         )
     }
 
-    if (showSkills) {
+    AnimatedVisibility(
+        visible = showSkills,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         SkillSheet(
             skills = Skills.presets,
             onSelect = { skill ->
@@ -424,11 +500,16 @@ private fun AppBody(
         )
     }
 
-    if (showSearch) {
+    AnimatedVisibility(
+        visible = showSearch,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         SearchSheet(
             sessions = runtime.sessionList.map { SessionItem(it.id, it.title, it.turns) },
             onSelect = { item ->
                 runtime.openSession(item.id)
+                showHome = false
                 showSearch = false
                 input = TextFieldValue("")
             },
@@ -436,14 +517,22 @@ private fun AppBody(
         )
     }
 
-    if (showActivity) {
+    AnimatedVisibility(
+        visible = showActivity,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         ActivitySheet(
             messages = messages,
             onDismiss = { showActivity = false }
         )
     }
 
-    if (showAbout) {
+    AnimatedVisibility(
+        visible = showAbout,
+        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
+        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
+    ) {
         AboutSheet(onDismiss = { showAbout = false })
     }
 
@@ -491,4 +580,14 @@ private fun AppBody(
             }
         )
     }
+}
+
+/** 从任意 Context 往上找到宿主 Activity。 */
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var ctx: android.content.Context? = this
+    while (ctx is android.content.ContextWrapper) {
+        if (ctx is android.app.Activity) return ctx
+        ctx = ctx.baseContext
+    }
+    return null
 }

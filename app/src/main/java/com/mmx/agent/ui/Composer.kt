@@ -59,7 +59,7 @@ fun Composer(
         shape = RoundedCornerShape(Mmx.InputRadius),
         color = Mmx.Surface,
         shadowElevation = 6.dp,
-        border = BorderStroke(1.dp, Color(0x11000000))
+        border = BorderStroke(1.dp, Mmx.Line)
     ) {
         Column(modifier = Modifier.padding(start = 6.dp, end = 6.dp, top = 8.dp, bottom = 6.dp)) {
             Row(
@@ -109,7 +109,7 @@ fun Composer(
                             Box(
                                 Modifier
                                     .size(12.dp)
-                                    .background(Color.White, RoundedCornerShape(3.dp))
+                                    .background(Mmx.Surface, RoundedCornerShape(3.dp))
                             )
                         }
                     }
@@ -128,7 +128,7 @@ fun Composer(
                                 Icon(
                                     imageVector = Icons.Filled.ArrowUpward,
                                     contentDescription = "发送",
-                                    tint = Color.White,
+                                    tint = Mmx.Surface,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }

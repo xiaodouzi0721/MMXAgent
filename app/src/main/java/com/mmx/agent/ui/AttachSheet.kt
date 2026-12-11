@@ -49,7 +49,7 @@ fun AttachSheet(
 
         Surface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Color.White,
+            color = Mmx.Card,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -64,7 +64,7 @@ fun AttachSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
-                            .background(Color(0xFFDDDDE0), RoundedCornerShape(2.dp))
+                            .background(Mmx.SurfaceSunk, RoundedCornerShape(2.dp))
                     )
                 }
 
@@ -153,7 +153,7 @@ fun AttachSheet(
                                 .fillMaxWidth()
                                 .padding(start = 52.dp)
                                 .height(1.dp)
-                                .background(Color(0x14000000))
+                                .background(Mmx.Line)
                         )
                         AttachRow(Icons.Outlined.Style, "技能", onSkills)
                     }

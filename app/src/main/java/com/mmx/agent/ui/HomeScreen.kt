@@ -48,9 +48,9 @@ fun HomeScreen(
                 .align(Alignment.BottomCenter)
                 .background(
                     Brush.verticalGradient(
-                        0.0f to Color(0x00DCE8FF),
-                        0.55f to Color(0x33DCE8FF),
-                        1.0f to Color(0xFFDCE8FF)
+                        0.0f to Mmx.Glow.copy(alpha = 0f),
+                        0.55f to Mmx.Glow.copy(alpha = 0.28f),
+                        1.0f to Mmx.Glow.copy(alpha = 0.85f)
                     )
                 )
         )

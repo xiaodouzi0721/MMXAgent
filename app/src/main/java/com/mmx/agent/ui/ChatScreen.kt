@@ -205,7 +205,7 @@ private fun MessageItem(message: UiMessage) {
                                 text = "· ${call.name}  ${call.result?.take(60) ?: "执行中"}",
                                 fontSize = 12.sp,
                                 fontFamily = FontFamily.Monospace,
-                                color = if (call.isError) Color(0xFFC0392B) else Mmx.InkSoft,
+                                color = if (call.isError) Mmx.Danger else Mmx.InkSoft,
                                 modifier = Modifier.padding(vertical = 2.dp)
                             )
                         }
@@ -222,7 +222,7 @@ private fun MessageItem(message: UiMessage) {
             if (message.error != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFFFF1F0),
+                    color = Mmx.SurfaceMuted,
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(top = 8.dp)
@@ -230,7 +230,7 @@ private fun MessageItem(message: UiMessage) {
                     Text(
                         text = message.error,
                         fontSize = 13.sp,
-                        color = Color(0xFFC0392B),
+                        color = Mmx.Danger,
                         modifier = Modifier.padding(12.dp)
                     )
                 }
@@ -269,7 +269,7 @@ private fun SummaryChip(
                 Box(
                     modifier = Modifier
                         .size(7.dp)
-                        .background(if (running) Mmx.Accent else Color(0xFF30A46C), CircleShape)
+                        .background(if (running) Mmx.Accent else Mmx.Ok, CircleShape)
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(

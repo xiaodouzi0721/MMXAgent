@@ -77,7 +77,7 @@ fun DrawerContent(
             )
             Spacer(Modifier.weight(1f))
             Box(contentAlignment = Alignment.TopEnd) {
-                Surface(shape = CircleShape, color = Color.White, shadowElevation = 2.dp) {
+                Surface(shape = CircleShape, color = Mmx.Card, shadowElevation = 2.dp) {
                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.Notifications,
@@ -178,10 +178,10 @@ fun DrawerContent(
                     Icon(
                         imageVector = Icons.Filled.Add,
                         contentDescription = null,
-                        tint = Color.White,
+                        tint = Mmx.Surface,
                         modifier = Modifier.size(18.dp)
                     )
-                    Text(text = "聊天", fontSize = 15.sp, color = Color.White, fontWeight = FontWeight.Medium)
+                    Text(text = "聊天", fontSize = 15.sp, color = Mmx.Surface, fontWeight = FontWeight.Medium)
                 }
             }
         }

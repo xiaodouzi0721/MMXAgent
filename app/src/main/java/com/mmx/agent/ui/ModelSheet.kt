@@ -36,7 +36,7 @@ data class ModelChoice(
 )
 
 val MODEL_CHOICES = listOf(
-    ModelChoice("MiniMax-M4", "M4", "订阅或购买积分后可用"),
+    ModelChoice("MiniMax-M4", "M4"),
     ModelChoice("MiniMax-M3.1-Flash", "M3.1-Flash"),
     ModelChoice("MiniMax-M3", "M3"),
 )
@@ -53,12 +53,12 @@ fun ModelSheet(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color(0x14000000))
+                .background(Mmx.Line)
                 .clickable { onDismiss() }
         )
         Surface(
             shape = RoundedCornerShape(28.dp),
-            color = Color.White,
+            color = Mmx.Card,
             shadowElevation = 12.dp,
             modifier = Modifier
                 .align(Alignment.BottomCenter)

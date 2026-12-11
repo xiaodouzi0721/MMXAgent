@@ -16,6 +16,9 @@ class MmxApp : Application() {
     lateinit var runtime: AgentRuntime
         private set
 
+    /** 由 UI 注册：返回 true 表示已处理，false 表示交给系统（退出到桌面）。 */
+    var backHandler: (() -> Boolean)? = null
+
     override fun onCreate() {
         super.onCreate()
         prefs = AppPrefs(this)

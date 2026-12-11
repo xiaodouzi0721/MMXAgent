@@ -48,7 +48,7 @@ fun SkillSheet(
         )
         Surface(
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            color = Color.White,
+            color = Mmx.Card,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
@@ -63,7 +63,7 @@ fun SkillSheet(
                     Box(
                         modifier = Modifier
                             .size(width = 36.dp, height = 4.dp)
-                            .background(Color(0xFFDDDDE0), RoundedCornerShape(2.dp))
+                            .background(Mmx.SurfaceSunk, RoundedCornerShape(2.dp))
                     )
                 }
                 Row(

@@ -25,7 +25,7 @@ fun CircleGhostButton(
 ) {
     Surface(
         shape = CircleShape,
-        color = Color.White,
+        color = Mmx.Card,
         shadowElevation = 2.dp,
         modifier = Modifier
             .size(size)
