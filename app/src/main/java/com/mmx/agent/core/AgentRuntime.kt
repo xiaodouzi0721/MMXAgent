@@ -106,8 +106,10 @@ class AgentRuntime(
         loaded.forEach { m ->
             when (m.role) {
                 Role.User -> history.add(ChatMsg("user", mutableListOf(Block.Text(m.text))))
-                Role.Assistant -> if (m.text.isNotBlank()) {
-                    history.add(ChatMsg("assistant", mutableListOf(Block.Text(m.text))))
+                Role.Assistant -> if (m.text.isNotBlank() || m.toolCalls.isNotEmpty()) {
+                    val trace = if (m.toolCalls.isEmpty()) "" else
+                        "\n\n[上一轮调用过工具：" + m.toolCalls.joinToString("、") { it.name } + "]"
+                    history.add(ChatMsg("assistant", mutableListOf(Block.Text(m.text + trace))))
                 }
             }
         }
