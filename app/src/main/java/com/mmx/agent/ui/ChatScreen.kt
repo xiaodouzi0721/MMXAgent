@@ -63,6 +63,7 @@ fun ChatScreen(
     onOpenDrawer: () -> Unit,
     onNewChat: () -> Unit,
     busy: Boolean,
+    onStop: () -> Unit,
 ) {
     val listState = rememberLazyListState()
 
@@ -131,7 +132,7 @@ fun ChatScreen(
                 onSend = onSend,
                 onAttach = {},
                 onModelClick = {},
-                onVoice = {}
+                onVoice = onStop
             )
             Text(
                 text = "内容由AI生成，重要信息请务必核查",

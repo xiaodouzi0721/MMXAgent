@@ -24,12 +24,13 @@ class ApprovalRequest(
 )
 
 /**
- * The agent loop: one user turn may contain up to [MAX_STEPS] model/tool
- * round-trips. Everything the UI renders lives in [messages].
+ * The agent loop plus session state. One user turn = up to [MAX_STEPS]
+ * model/tool round-trips. Everything the UI renders lives in [messages].
  */
 class AgentRuntime(
-    context: Context,
+    private val context: Context,
     private val prefs: AppPrefs,
+    private val sessions: SessionStore,
 ) {
     val messages = mutableStateListOf<UiMessage>()
 
@@ -39,26 +40,100 @@ class AgentRuntime(
     var approval by mutableStateOf<ApprovalRequest?>(null)
         private set
 
+    var sessionId by mutableStateOf(sessions.newId())
+        private set
+
+    var title by mutableStateOf("新会话")
+        private set
+
+    var sessionList by mutableStateOf(sessions.list())
+        private set
+
+    var inputTokens by mutableStateOf(0)
+        private set
+
+    var outputTokens by mutableStateOf(0)
+        private set
+
     private val client = MiniMaxClient(
         baseUrl = { prefs.baseUrl },
         apiKey = { prefs.apiKey },
         model = { prefs.model },
     )
 
-    private val tools = DeviceTools(context.applicationContext)
+    private val tools by lazy { DeviceTools(context.applicationContext) }
     private val history = mutableListOf<ChatMsg>()
     private var job: Job? = null
     private var seq = 1L
 
+    // ------------------------------------------------------------ sessions
+
+    fun newSession() {
+        stop()
+        persist()
+        messages.clear()
+        history.clear()
+        sessionId = sessions.newId()
+        title = "新会话"
+        inputTokens = 0
+        outputTokens = 0
+        sessionList = sessions.list()
+    }
+
+    fun openSession(id: String) {
+        stop()
+        persist()
+        messages.clear()
+        history.clear()
+        sessionId = id
+        title = sessions.title(id)
+        val loaded = sessions.load(id)
+        messages.addAll(loaded)
+        seq = (loaded.maxOfOrNull { it.id } ?: 0L) + 1
+        // rebuild a text-only history so the model still has the conversation
+        loaded.forEach { m ->
+            when (m.role) {
+                Role.User -> history.add(ChatMsg("user", mutableListOf(Block.Text(m.text))))
+                Role.Assistant -> if (m.text.isNotBlank()) {
+                    history.add(ChatMsg("assistant", mutableListOf(Block.Text(m.text))))
+                }
+            }
+        }
+        sessionList = sessions.list()
+    }
+
+    fun deleteSession(id: String) {
+        sessions.delete(id)
+        sessionList = sessions.list()
+        if (id == sessionId) {
+            messages.clear()
+            history.clear()
+            sessionId = sessions.newId()
+            title = "新会话"
+        }
+    }
+
+    fun persist() {
+        if (messages.isEmpty()) return
+        val messageTitle = if (title == "新会话") {
+            messages.firstOrNull { it.role == Role.User }?.text?.take(16) ?: "新会话"
+        } else {
+            title
+        }
+        if (title == "新会话") title = messageTitle
+        sessions.save(sessionId, messageTitle, messages)
+        sessionList = sessions.list()
+    }
+
+    fun renameTitle(text: String) {
+        title = if (text.length > 16) text.take(16) else text
+    }
+
+    // -------------------------------------------------------------- engine
+
     fun shellReady(): Boolean = ShellGateway.rootGranted()
 
     fun requestShellPermission(): Boolean = ShellGateway.checkRoot()
-
-    fun clear() {
-        stop()
-        messages.clear()
-        history.clear()
-    }
 
     fun stop() {
         job?.cancel()
@@ -67,6 +142,7 @@ class AgentRuntime(
         messages.indices.forEach { i ->
             if (messages[i].streaming) messages[i] = messages[i].copy(streaming = false)
         }
+        approval = null
     }
 
     fun resolveApproval(allow: Boolean) {
@@ -77,8 +153,7 @@ class AgentRuntime(
     fun send(scope: CoroutineScope, text: String) {
         if (text.isBlank() || busy) return
 
-        val key = prefs.apiKey
-        if (key.isBlank()) {
+        if (prefs.apiKey.isBlank()) {
             messages.add(
                 UiMessage(
                     id = seq++,
@@ -100,9 +175,12 @@ class AgentRuntime(
             return
         }
 
+        if (messages.isEmpty()) renameTitle(text)
         messages.add(UiMessage(id = seq++, role = Role.User, text = text))
         history.add(ChatMsg("user", mutableListOf(Block.Text(text))))
         busy = true
+        persist()
+        AgentService.start(context, "正在处理：${text.take(20)}")
 
         job = scope.launch {
             runTurn()
@@ -138,6 +216,10 @@ class AgentRuntime(
                             update(uiId) { it.copy(text = textAll + textSb.toString()) }
                         },
                         onToolUse = { toolUses.add(it) },
+                        onUsage = { input, output ->
+                            if (input > 0) inputTokens += input
+                            if (output > 0) outputTokens += output
+                        },
                     )
                 )
 
@@ -168,6 +250,8 @@ class AgentRuntime(
                         }
                     }
 
+                    AgentService.update(context, "执行 ${call.name}")
+
                     val output = runCatching {
                         tools.execute(call.name, JSONObject(call.inputJson.ifBlank { "{}" }))
                     }.getOrElse { throwable ->
@@ -186,13 +270,12 @@ class AgentRuntime(
                 }
 
                 history.add(ChatMsg("user", results))
-
-                // keep history bounded for long sessions
                 trimHistory()
             }
         } catch (t: Throwable) {
             if (t is kotlinx.coroutines.CancellationException) {
                 update(uiId) { it.copy(streaming = false) }
+                persist()
                 return
             }
             messages.add(
@@ -206,12 +289,15 @@ class AgentRuntime(
             update(uiId) { it.copy(streaming = false) }
             busy = false
             approval = null
+            persist()
+            AgentService.update(context, "待命中")
         }
     }
 
     private suspend fun awaitApproval(call: Block.ToolUse): Boolean {
         val deferred = CompletableDeferred<Boolean>()
         approval = ApprovalRequest(call.name, prettyArgs(call.inputJson), deferred)
+        AgentService.update(context, "等待你确认：${call.name}")
         val allowed = deferred.await()
         approval = null
         return allowed
@@ -219,9 +305,7 @@ class AgentRuntime(
 
     private fun update(id: Long, transform: (UiMessage) -> UiMessage) {
         val index = messages.indexOfFirst { it.id == id }
-        if (index >= 0) {
-            messages[index] = transform(messages[index])
-        }
+        if (index >= 0) messages[index] = transform(messages[index])
     }
 
     private fun markTool(messageId: Long, callId: String, result: String, isError: Boolean) {
@@ -240,7 +324,6 @@ class AgentRuntime(
 
     private fun trimHistory() {
         if (history.size <= MAX_HISTORY) return
-        // keep the first user message for context, drop from the middle
         val head = history.first()
         val tail = history.takeLast(MAX_HISTORY - 1)
         history.clear()

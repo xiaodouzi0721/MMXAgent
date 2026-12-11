@@ -1,11 +1,9 @@
 package com.mmx.agent.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -23,7 +21,6 @@ import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -36,8 +33,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mmx.agent.core.AgentRuntime
-import com.mmx.agent.data.AppPrefs
+import com.mmx.agent.MmxApp
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -45,8 +41,9 @@ import kotlinx.coroutines.withContext
 @Composable
 fun App() {
     val context = LocalContext.current
-    val prefs = remember { AppPrefs(context) }
-    val runtime = remember { AgentRuntime(context, prefs) }
+    val app = context.applicationContext as MmxApp
+    val prefs = app.prefs
+    val runtime = app.runtime
 
     var baseUrl by remember { mutableStateOf(prefs.baseUrl) }
     var apiKey by remember { mutableStateOf(prefs.apiKey) }
@@ -54,9 +51,8 @@ fun App() {
     var effort by remember { mutableStateOf(prefs.effort) }
 
     var input by remember { mutableStateOf(TextFieldValue("")) }
-    var title by remember { mutableStateOf("新会话") }
-    var sessions by remember { mutableStateOf(listOf("手机操控")) }
     var showSettings by remember { mutableStateOf(false) }
+    var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
     var shellReady by remember { mutableStateOf(runtime.shellReady()) }
 
     val scope = rememberCoroutineScope()
@@ -72,18 +68,7 @@ fun App() {
         val text = input.text.trim()
         if (text.isEmpty()) return
         input = TextFieldValue("")
-        if (title == "新会话") {
-            title = if (text.length > 16) text.take(16) else text
-            sessions = listOf(title) + sessions.filter { it != title }
-        }
         runtime.send(scope, text)
-    }
-
-    fun newChat() {
-        runtime.clear()
-        title = "新会话"
-        input = TextFieldValue("")
-        scope.launch { drawerState.close() }
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -97,13 +82,18 @@ fun App() {
                     drawerTonalElevation = 0.dp
                 ) {
                     DrawerContent(
-                        sessions = sessions,
-                        activeSession = if (chatOpen) title else null,
-                        onSelect = { selected ->
-                            title = selected
+                        sessions = runtime.sessionList.map { SessionItem(it.id, it.title, it.turns) },
+                        activeId = if (chatOpen) runtime.sessionId else null,
+                        onSelect = { item ->
+                            runtime.openSession(item.id)
                             scope.launch { drawerState.close() }
                         },
-                        onNewChat = { newChat() },
+                        onDelete = { item -> pendingDelete = item },
+                        onNewChat = {
+                            runtime.newSession()
+                            input = TextFieldValue("")
+                            scope.launch { drawerState.close() }
+                        },
                         onSettings = {
                             scope.launch { drawerState.close() }
                             showSettings = true
@@ -116,7 +106,7 @@ fun App() {
         ) {
             if (chatOpen) {
                 ChatScreen(
-                    title = title,
+                    title = runtime.title,
                     messages = messages,
                     model = model,
                     effort = effort,
@@ -124,8 +114,12 @@ fun App() {
                     onInputChange = { input = it },
                     onSend = { send() },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onNewChat = { newChat() },
-                    busy = runtime.busy
+                    onNewChat = {
+                        runtime.newSession()
+                        input = TextFieldValue("")
+                    },
+                    busy = runtime.busy,
+                    onStop = { runtime.stop() }
                 )
             } else {
                 HomeScreen(
@@ -138,7 +132,8 @@ fun App() {
                     onModelClick = { showSettings = true },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
                     onConnectPc = {},
-                    busy = runtime.busy
+                    busy = runtime.busy,
+                    onStop = { runtime.stop() }
                 )
             }
         }
@@ -151,17 +146,14 @@ fun App() {
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 6.dp)
-                    .clickable {
-                        scope.launch {
-                            shellReady = withContext(Dispatchers.IO) { runtime.requestShellPermission() }
-                        }
-                    }
             ) {
                 Text(
                     text = "设备控制未启用 · 点此授予 root",
                     fontSize = 12.sp,
                     color = Color(0xFF8A5A00),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                    modifier = Modifier
+                        .padding(horizontal = 12.dp, vertical = 7.dp)
+                        .clickable { scope.launch { shellReady = withContext(Dispatchers.IO) { runtime.requestShellPermission() } } }
                 )
             }
         }
@@ -195,11 +187,31 @@ fun App() {
         )
     }
 
+    pendingDelete?.let { item ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text("删除会话", fontSize = 17.sp, color = Mmx.Ink) },
+            text = { Text("「${item.title}」将被永久删除。", fontSize = 14.sp, color = Mmx.InkSoft) },
+            confirmButton = {
+                TextButton(onClick = {
+                    runtime.deleteSession(item.id)
+                    pendingDelete = null
+                }) { Text("删除", color = Color(0xFFC0392B)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text("取消", color = Mmx.InkSoft) }
+            }
+        )
+    }
+
     if (showSettings) {
         SettingsDialog(
             baseUrl = baseUrl,
             apiKey = apiKey,
             model = model,
+            rootReady = shellReady,
+            inputTokens = runtime.inputTokens,
+            outputTokens = runtime.outputTokens,
             onDismiss = { showSettings = false },
             onSave = { b, k, m ->
                 baseUrl = b
@@ -219,6 +231,9 @@ private fun SettingsDialog(
     baseUrl: String,
     apiKey: String,
     model: String,
+    rootReady: Boolean,
+    inputTokens: Int,
+    outputTokens: Int,
     onDismiss: () -> Unit,
     onSave: (String, String, String) -> Unit,
 ) {
@@ -264,6 +279,11 @@ private fun SettingsDialog(
                     label = { Text("模型") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = "root：${if (rootReady) "已授权" else "未授权"}　本会话用量：${inputTokens}+${outputTokens} tokens",
+                    fontSize = 11.sp,
+                    color = Mmx.InkFaint
                 )
                 Text(
                     text = "默认 Anthropic 兼容端点：https://api.minimax.io/anthropic\n模型：MiniMax-M4 / MiniMax-M3.1-Flash",

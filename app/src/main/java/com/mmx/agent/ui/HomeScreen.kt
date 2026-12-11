@@ -49,6 +49,7 @@ fun HomeScreen(
     onOpenDrawer: () -> Unit,
     onConnectPc: () -> Unit,
     busy: Boolean,
+    onStop: () -> Unit,
 ) {
     Box(modifier = Modifier.fillMaxSize()) {
         // bottom blue glow
@@ -118,7 +119,7 @@ fun HomeScreen(
                     onSend = onSend,
                     onAttach = onAttach,
                     onModelClick = onModelClick,
-                    onVoice = {}
+                    onVoice = onStop
                 )
                 Text(
                     text = "内容由AI生成，重要信息请务必核查",

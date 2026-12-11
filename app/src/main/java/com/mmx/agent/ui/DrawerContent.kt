@@ -1,7 +1,9 @@
 package com.mmx.agent.ui
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -37,11 +38,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+data class SessionItem(
+    val id: String,
+    val title: String,
+    val turns: Int = 0,
+)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun DrawerContent(
-    sessions: List<String>,
-    activeSession: String?,
-    onSelect: (String) -> Unit,
+    sessions: List<SessionItem>,
+    activeId: String?,
+    onSelect: (SessionItem) -> Unit,
+    onDelete: (SessionItem) -> Unit,
     onNewChat: () -> Unit,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
@@ -113,21 +122,32 @@ fun DrawerContent(
                 .weight(1f)
                 .verticalScroll(rememberScrollState())
         ) {
-            sessions.forEach { title ->
+            if (sessions.isEmpty()) {
                 Text(
-                    text = title,
+                    text = "还没有会话",
+                    fontSize = 14.sp,
+                    color = Mmx.InkFaint,
+                    modifier = Modifier.padding(vertical = 12.dp)
+                )
+            }
+            sessions.forEach { session ->
+                Text(
+                    text = session.title,
                     fontSize = 16.sp,
-                    fontWeight = if (title == activeSession) FontWeight.Bold else FontWeight.SemiBold,
+                    fontWeight = if (session.id == activeId) FontWeight.Bold else FontWeight.SemiBold,
                     color = Mmx.Ink,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clickable { onSelect(title) }
+                        .combinedClickable(
+                            onClick = { onSelect(session) },
+                            onLongClick = { onDelete(session) }
+                        )
                         .padding(vertical = 13.dp)
                 )
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "会话保存在本机，不会上传",
+                text = "长按会话可删除 · 会话保存在本机",
                 fontSize = 12.sp,
                 color = Mmx.InkFaint
             )

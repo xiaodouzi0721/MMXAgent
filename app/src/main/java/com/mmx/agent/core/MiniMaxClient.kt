@@ -14,15 +14,16 @@ import java.util.concurrent.TimeUnit
 /**
  * Minimal Anthropic-messages compatible client for MiniMax (M4 / M3.1-Flash).
  *
- * Design notes
  * - The full assistant turn (thinking + text + tool_use) is echoed back into
  *   history, as MiniMax requires for a continuous reasoning chain.
- * - Streaming SSE is parsed by hand to avoid an extra dependency.
+ * - SSE is parsed by hand to avoid an extra dependency.
+ * - Usage (prompt / completion tokens) is reported through [Callbacks.onUsage].
  */
 class MiniMaxClient(
     private val baseUrl: () -> String,
     private val apiKey: () -> String,
     private val model: () -> String,
+    private val maxTokens: () -> Int = { 8192 },
 ) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -37,6 +38,7 @@ class MiniMaxClient(
         val onThinking: (String) -> Unit = {},
         val onText: (String) -> Unit = {},
         val onToolUse: (Block.ToolUse) -> Unit = {},
+        val onUsage: (input: Int, output: Int) -> Unit = { _, _ -> },
     )
 
     /** Streams one assistant turn; returns the stop reason (or null). */
@@ -51,7 +53,7 @@ class MiniMaxClient(
 
         val body = JSONObject().apply {
             put("model", model())
-            put("max_tokens", 8192)
+            put("max_tokens", maxTokens())
             put("stream", true)
             if (system.isNotBlank()) put("system", system)
             put("messages", JSONArray().also { arr -> messages.forEach { arr.put(it.toJson()) } })
@@ -82,14 +84,18 @@ class MiniMaxClient(
 
             while (true) {
                 val line = source.readUtf8Line() ?: break
-                if (line.isBlank()) continue
-                if (!line.startsWith("data:")) continue
+                if (line.isBlank() || !line.startsWith("data:")) continue
                 val payload = line.removePrefix("data:").trim()
                 if (payload.isEmpty() || payload == "[DONE]") continue
 
                 val event = runCatching { JSONObject(payload) }.getOrNull() ?: continue
                 when (event.optString("type")) {
-                    "message_start" -> Unit
+                    "message_start" -> {
+                        val usage = event.optJSONObject("message")?.optJSONObject("usage")
+                        if (usage != null) {
+                            callbacks.onUsage(usage.optInt("input_tokens"), 0)
+                        }
+                    }
 
                     "content_block_start" -> {
                         val index = event.optInt("index", 0)
@@ -130,27 +136,22 @@ class MiniMaxClient(
                         val index = event.optInt("index", 0)
                         val block = blocks[index]
                         val full = accumulated[index]?.toString().orEmpty()
-                        when (block?.optString("type")) {
-                            "tool_use" -> {
-                                val input = if (full.isBlank()) "{}" else full
-                                callbacks.onToolUse(
-                                    Block.ToolUse(
-                                        id = block.optString("id"),
-                                        name = block.optString("name"),
-                                        inputJson = input
-                                    )
+                        if (block?.optString("type") == "tool_use") {
+                            callbacks.onToolUse(
+                                Block.ToolUse(
+                                    id = block.optString("id"),
+                                    name = block.optString("name"),
+                                    inputJson = full.ifBlank { "{}" }
                                 )
-                            }
-
-                            else -> Unit
+                            )
                         }
                     }
 
                     "message_delta" -> {
                         stopReason = event.optJSONObject("delta")?.optString("stop_reason") ?: stopReason
+                        val usage = event.optJSONObject("usage")
+                        if (usage != null) callbacks.onUsage(0, usage.optInt("output_tokens"))
                     }
-
-                    "message_stop" -> Unit
 
                     "error" -> {
                         val message = event.optJSONObject("error")?.optString("message")

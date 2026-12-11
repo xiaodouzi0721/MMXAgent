@@ -16,20 +16,39 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - uses: android-actions/setup-android@v3
-
-      - name: Install build-tools
+      - name: Locate Android SDK
         run: |
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "build-tools;36.0.0" "platform-tools" || true
+          echo "ANDROID_HOME=${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}" || true
+          ls "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/cmdline-tools" || true
 
-      - name: Install Android SDK platform 37
+      - name: Install platform 37 and build-tools
         run: |
-          sudo mkdir -p "$ANDROID_HOME/platforms"
-          curl -sL --retry 3 -o /tmp/p37.zip https://dl.google.com/android/repository/platform-37.0_r02.zip
-          unzip -q -o /tmp/p37.zip -d /tmp/p37
-          sudo mv /tmp/p37/android-37.0 "$ANDROID_HOME/platforms/android-37"
-          grep -E "ro.build.version.sdk=" "$ANDROID_HOME/platforms/android-37/build.prop"
+          set -x
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          SUDO=""
+          command -v sudo > /dev/null && SUDO=sudo
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then
+            SDKM="$(find "$SDK/cmdline-tools" -name sdkmanager -type f 2>/dev/null | head -1)"
+          fi
+          echo "sdkmanager=$SDKM"
+          if [ -n "$SDKM" ]; then
+            yes | $SUDO -E "$SDKM" --licenses > /dev/null 2>&1 || true
+            $SUDO -E "$SDKM" "platforms;android-37" > /dev/null 2>&1 || echo "platform install via sdkmanager failed"
+            $SUDO -E "$SDKM" "build-tools;36.0.0" > /dev/null 2>&1 || echo "build-tools install via sdkmanager failed"
+          fi
+          if [ ! -f "$SDK/platforms/android-37/build.prop" ]; then
+            echo "fallback: direct download platform 37"
+            curl -sL --retry 3 -o /tmp/p37.zip https://dl.google.com/android/repository/platform-37.0_r02.zip
+            unzip -q -o /tmp/p37.zip -d /tmp/p37
+            $SUDO mkdir -p "$SDK/platforms"
+            $SUDO rm -rf "$SDK/platforms/android-37"
+            $SUDO mv /tmp/p37/android-37.0 "$SDK/platforms/android-37"
+          fi
+          ls "$SDK/platforms"
+          ls "$SDK/build-tools" || true
+          grep -E "ro.build.version.sdk=" "$SDK/platforms/android-37/build.prop"
 
       - uses: gradle/actions/setup-gradle@v4
 
@@ -43,7 +62,7 @@ jobs:
           name: mmx-agent-debug
           path: app/build/outputs/apk/debug/app-debug.apk
 
-      - name: Upload build log on failure
+      - name: Upload build reports on failure
         uses: actions/upload-artifact@v4
         if: failure()
         with:
