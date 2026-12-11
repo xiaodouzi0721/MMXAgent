@@ -42,7 +42,7 @@ class AppPrefs(context: Context) {
         set(value) = sp.edit().putBoolean("shizuku_granted", value).apply()
 
     companion object {
-        const val DEFAULT_BASE_URL = "https://api.minimax.io/anthropic"
+        const val DEFAULT_BASE_URL = "https://api.minimaxi.com/anthropic"
         const val DEFAULT_MODEL = "MiniMax-M4"
     }
 }

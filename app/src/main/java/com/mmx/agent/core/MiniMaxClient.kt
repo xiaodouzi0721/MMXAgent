@@ -26,7 +26,16 @@ class MiniMaxClient(
     private val maxTokens: () -> Int = { 8192 },
     private val thinkingBudget: () -> Int = { 0 },
 ) {
+    private val ipv4First = object : okhttp3.Dns {
+        override fun lookup(hostname: String): List<java.net.InetAddress> {
+            val all = okhttp3.Dns.SYSTEM.lookup(hostname)
+            val v4 = all.filter { it is java.net.Inet4Address }
+            return if (v4.isNotEmpty()) v4 else all
+        }
+    }
+
     private val http = OkHttpClient.Builder()
+        .dns(ipv4First)
         .connectTimeout(20, TimeUnit.SECONDS)
         .readTimeout(180, TimeUnit.SECONDS)
         .writeTimeout(60, TimeUnit.SECONDS)

@@ -147,6 +147,21 @@ fun SettingsScreen(
                 onValueChange = { baseUrl = it; prefs.baseUrl = it.trim() },
                 label = "Base URL"
             )
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Chip("国际 api.minimax.io", baseUrl.contains("minimax.io")) {
+                    baseUrl = "https://api.minimax.io/anthropic"
+                    prefs.baseUrl = baseUrl
+                }
+                Chip("国内 api.minimaxi.com", baseUrl.contains("minimaxi.com")) {
+                    baseUrl = "https://api.minimaxi.com/anthropic"
+                    prefs.baseUrl = baseUrl
+                }
+            }
             Divider()
             GroupTextField(
                 value = apiKey,

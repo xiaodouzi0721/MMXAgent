@@ -180,17 +180,6 @@ class AgentRuntime(
             )
             return
         }
-        if (!ShellGateway.rootGranted() && !MmxA11yService.isReady()) {
-            messages.add(
-                UiMessage(
-                    id = seq++,
-                    role = Role.Assistant,
-                    error = "设备控制未启用：先到设置页启用无障碍服务（免 root），或在 KernelSU 里允许 root。"
-                )
-            )
-            ShellGateway.checkRoot()
-            return
-        }
 
         if (messages.isEmpty()) renameTitle(text)
         messages.add(
@@ -312,7 +301,7 @@ class AgentRuntime(
                 UiMessage(
                     id = seq++,
                     role = Role.Assistant,
-                    error = t.message ?: t.javaClass.simpleName
+                    error = friendlyError(t)
                 )
             )
         } finally {
@@ -366,7 +355,7 @@ class AgentRuntime(
         const val MAX_HISTORY = 40
 
         val SYSTEM_PROMPT = """
-            你是运行在安卓手机上的操作助手「MMX Agent」。你能读屏、点击、滑动、输入、启动 App，也能用 root shell 执行命令。
+            你是运行在安卓手机上的操作助手「MiniMax Agent」。你能读屏、点击、滑动、输入、启动 App，也能用 root shell 执行命令。
 
             工作方式：
             1. 先看再动。每次操作前先 screen_dump（或 screen_shot）确认界面，不要凭记忆点击。
@@ -383,5 +372,20 @@ class AgentRuntime(
 
             回答风格：中文，简洁，先给结论。
         """.trimIndent()
+    }
+}
+
+private fun friendlyError(t: Throwable): String {
+    val raw = t.message ?: t.javaClass.simpleName
+    return when {
+        raw.contains("timeout", true) || raw.contains("timed out", true) ->
+            "连接超时：网络可能是 IPv6 不通，或需要换成国内端点（设置 → 模型服务）。\n\n原始错误：$raw"
+        raw.contains("Unable to resolve host", true) ->
+            "解析不了域名，检查网络。原始错误：$raw"
+        raw.contains("HTTP 401") ->
+            "API Key 无效或已过期。原始错误：$raw"
+        raw.contains("HTTP 429") ->
+            "额度或频率受限，稍后再试。原始错误：$raw"
+        else -> raw
     }
 }
