@@ -9,8 +9,14 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      ANDROID_USER_HOME: ${{ github.workspace }}/.android-home
+      GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx2g -Dorg.gradle.daemon=false
     steps:
       - uses: actions/checkout@v4
+
+      - name: Prepare writable Android home
+        run: mkdir -p "$ANDROID_USER_HOME"
 
       - uses: actions/setup-java@v4
         with:
