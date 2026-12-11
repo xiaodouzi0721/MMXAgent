@@ -236,7 +236,9 @@ private fun AppBody(
                     runCatching { context.contentResolver.openInputStream(uri)?.use { it.readBytes() } }
                         .getOrNull()
                 }
-                if (bytes != null && bytes.isNotEmpty()) {
+                if (bytes != null && bytes.size > 8 * 1024 * 1024) {
+                    Toast.makeText(context, com.mmx.agent.core.z("图片太大（上限 8MB）"), Toast.LENGTH_SHORT).show()
+                } else if (bytes != null && bytes.isNotEmpty()) {
                     pendingImage = Base64.encodeToString(bytes, Base64.NO_WRAP)
                     pendingImageType = runCatching { context.contentResolver.getType(uri) }
                         .getOrNull() ?: "image/jpeg"
