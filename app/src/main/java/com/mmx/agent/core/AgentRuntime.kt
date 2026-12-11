@@ -7,6 +7,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.mmx.agent.capability.DeviceTools
 import com.mmx.agent.capability.ShellGateway
+import com.mmx.agent.core.a11y.MmxA11yService
 import com.mmx.agent.data.AppPrefs
 import com.mmx.agent.ui.Role
 import com.mmx.agent.ui.UiMessage
@@ -166,12 +167,12 @@ class AgentRuntime(
             )
             return
         }
-        if (!ShellGateway.rootGranted()) {
+        if (!ShellGateway.rootGranted() && !MmxA11yService.isReady()) {
             messages.add(
                 UiMessage(
                     id = seq++,
                     role = Role.Assistant,
-                    error = "没有拿到 root 权限，暂时无法读屏/点击。请在 KernelSU 里允许 MMX Agent。"
+                    error = "设备控制未启用：先到设置页启用无障碍服务（免 root），或在 KernelSU 里允许 root。"
                 )
             )
             ShellGateway.checkRoot()

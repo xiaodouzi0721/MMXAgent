@@ -37,6 +37,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmx.agent.BuildConfig
+import com.mmx.agent.capability.A11yEnabler
 import com.mmx.agent.capability.ShellGateway
 import com.mmx.agent.core.AgentRuntime
 import com.mmx.agent.core.UpdateChecker
@@ -63,6 +64,7 @@ fun SettingsScreen(
     var rootReady by remember { mutableStateOf(ShellGateway.rootGranted()) }
     var rootBusy by remember { mutableStateOf(false) }
     var imeState by remember { mutableStateOf<String?>(null) }
+    var a11yReady by remember { mutableStateOf(A11yEnabler.isReady()) }
     var confirmClear by remember { mutableStateOf(false) }
 
     val checker = remember { UpdateChecker(context) }
@@ -185,6 +187,27 @@ fun SettingsScreen(
                         ShellGateway.exec("ime enable ${MmxImeService.IME_ID}", 8000)
                         val list = ShellGateway.exec("ime list -s", 8000).output
                         if (list.contains(MmxImeService.IME_ID)) "已启用（按需切换）" else "启用失败，需要 root"
+                    }
+                }
+            }
+        )
+
+        SettingRow(
+            title = "无障碍服务",
+            value = if (a11yReady) "运行中" else "未启用",
+            valueColor = if (a11yReady) Color(0xFF30A46C) else Color(0xFFC0392B),
+            actionLabel = "启用",
+            onAction = {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { A11yEnabler.enableViaRoot() }
+                    a11yReady = ok
+                    if (!ok) {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
                     }
                 }
             }

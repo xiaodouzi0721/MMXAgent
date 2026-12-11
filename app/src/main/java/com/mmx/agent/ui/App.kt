@@ -32,6 +32,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmx.agent.MmxApp
+import com.mmx.agent.core.a11y.MmxA11yService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -48,6 +49,7 @@ fun App() {
     var showSettings by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
     var shellReady by remember { mutableStateOf(runtime.shellReady()) }
+    var a11yReady by remember { mutableStateOf(MmxA11yService.isReady()) }
 
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -56,6 +58,7 @@ fun App() {
 
     LaunchedEffect(messages.size) {
         shellReady = runtime.shellReady()
+        a11yReady = MmxA11yService.isReady()
         model = prefs.model
     }
 
@@ -145,7 +148,7 @@ fun App() {
             }
         }
 
-        if (!shellReady) {
+        if (!a11yReady) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
                 color = Color(0xFFFFF6E5),
@@ -155,18 +158,12 @@ fun App() {
                     .padding(horizontal = 16.dp, vertical = 6.dp)
             ) {
                 Text(
-                    text = "设备控制未启用 · 点此授予 root",
+                    text = "设备控制未启用 · 点此启用无障碍",
                     fontSize = 12.sp,
                     color = Color(0xFF8A5A00),
                     modifier = Modifier
                         .padding(horizontal = 12.dp, vertical = 7.dp)
-                        .clickable {
-                            scope.launch {
-                                shellReady = withContext(Dispatchers.IO) {
-                                    runtime.requestShellPermission()
-                                }
-                            }
-                        }
+                        .clickable { showSettings = true }
                 )
             }
         }
