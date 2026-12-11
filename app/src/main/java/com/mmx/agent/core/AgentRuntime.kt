@@ -63,6 +63,7 @@ class AgentRuntime(
         apiKey = { prefs.apiKey },
         model = { prefs.model },
         maxTokens = { prefs.maxTokens },
+        thinkingBudget = { prefs.thinkingBudget },
     )
 
     private val tools by lazy { DeviceTools(context.applicationContext) }

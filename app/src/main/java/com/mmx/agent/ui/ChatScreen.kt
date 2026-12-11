@@ -72,6 +72,7 @@ fun ChatScreen(
     busy: Boolean,
     onStop: () -> Unit,
     onVoice: () -> Unit,
+    onMore: () -> Unit,
     ) {
     val listState = rememberLazyListState()
 
@@ -104,7 +105,7 @@ fun ChatScreen(
                     .padding(start = 4.dp)
             )
             CirclePlainButton(icon = Icons.Filled.Add, desc = "新对话", onClick = onNewChat)
-            CirclePlainButton(icon = Icons.Filled.MoreVert, desc = "更多", onClick = {})
+            CirclePlainButton(icon = Icons.Filled.MoreVert, desc = "更多", onClick = onMore)
         }
 
         LazyColumn(

@@ -25,6 +25,18 @@ class AppPrefs(context: Context) {
         get() = sp.getInt("max_tokens", 8192)
         set(value) = sp.edit().putInt("max_tokens", value).apply()
 
+    val thinkingBudget: Int
+        get() = when (effort) {
+            "low" -> 1024
+            "medium" -> 4096
+            "high" -> 8192
+            else -> 0
+        }
+
+    var theme: String
+        get() = sp.getString("theme", "system") ?: "system"
+        set(value) = sp.edit().putString("theme", value).apply()
+
     var shizukuGranted: Boolean
         get() = sp.getBoolean("shizuku_granted", false)
         set(value) = sp.edit().putBoolean("shizuku_granted", value).apply()

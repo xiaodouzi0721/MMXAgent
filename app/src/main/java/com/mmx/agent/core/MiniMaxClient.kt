@@ -24,6 +24,7 @@ class MiniMaxClient(
     private val apiKey: () -> String,
     private val model: () -> String,
     private val maxTokens: () -> Int = { 8192 },
+    private val thinkingBudget: () -> Int = { 0 },
 ) {
     private val http = OkHttpClient.Builder()
         .connectTimeout(20, TimeUnit.SECONDS)
@@ -57,6 +58,11 @@ class MiniMaxClient(
             put("stream", true)
             if (system.isNotBlank()) put("system", system)
             put("messages", JSONArray().also { arr -> messages.forEach { arr.put(it.toJson()) } })
+            val budget = thinkingBudget()
+            if (budget > 0) {
+                put("thinking", JSONObject().put("type", "enabled").put("budget_tokens", budget))
+            }
+
             if (tools.isNotEmpty()) {
                 put("tools", JSONArray().also { arr -> tools.forEach { arr.put(it.toJson()) } })
             }

@@ -20,9 +20,7 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
-            MmxTheme {
-                App()
-            }
+            App()
         }
     }
 }
