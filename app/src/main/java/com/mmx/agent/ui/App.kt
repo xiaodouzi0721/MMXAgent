@@ -394,7 +394,7 @@ private fun AppBody(
                 targetState = screen,
                 transitionSpec = {
                     if (targetState == Screen.Settings || initialState == Screen.Settings) {
-                        fadeIn(animationSpec = tween(0)) togetherWith fadeOut(animationSpec = tween(0))
+                        fadeIn(animationSpec = tween(220)) togetherWith fadeOut(animationSpec = tween(120))
                     } else {
                     val forward = targetState.ordinal >= initialState.ordinal
                     val dir = if (forward) 1 else -1

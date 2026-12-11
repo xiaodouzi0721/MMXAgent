@@ -69,7 +69,9 @@ class MmxA11yService : AccessibilityService() {
 
     private fun collect(node: AccessibilityNodeInfo, depth: Int) {
         if (depth > 25 || nodes.size > 160) return
-        if (node.isVisibleToUser) {
+        if (node.isPassword) {
+            // 密码/验证码输入框一律不读
+        } else if (node.isVisibleToUser) {
             val label = label(node)
             if (label.isNotBlank() || node.isClickable || node.isEditable) {
                 nodes.add(node)

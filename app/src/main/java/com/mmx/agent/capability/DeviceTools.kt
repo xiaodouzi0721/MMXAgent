@@ -136,6 +136,7 @@ class DeviceTools(private val context: Context) {
     fun requiresApproval(name: String, input: JSONObject): Boolean = when (name) {
         "device_shell" -> true
         "device_settings" -> input.optString("action") == "put"
+        "device_clipboard" -> input.optString("action") == "get"
         else -> false
     }
 
@@ -166,6 +167,26 @@ class DeviceTools(private val context: Context) {
         "device_shell" -> shell(input.optString("command"))
         else -> ToolOutput("未知工具: $name")
     }
+
+
+    /** POSIX 单引号安全引用。 */
+    private fun shq(value: String): String {
+        val q = "'"
+        return q + value.replace(q, q + "\\" + q + q) + q
+    }
+
+    private val pkgRegex = Regex("^[A-Za-z0-9_][A-Za-z0-9_.]*$")
+    private val keyRegex = Regex("^[A-Za-z0-9_.]+$")
+    private val allowedNamespaces = setOf("system", "secure", "global")
+    private val allowedFileRoots = listOfNotNull(
+        "/sdcard", "/storage/emulated/0", "/data/local/tmp",
+        context.filesDir.absolutePath, context.cacheDir.absolutePath,
+        context.getExternalFilesDir(null)?.absolutePath,
+    )
+    private val allowedUrlSchemes = listOf(
+        "http://", "https://", "tel:", "mailto:", "sms:", "geo:",
+        "weixin://", "alipays://", "taobao://", "bilibili://", "intent:",
+    )
 
     // ------------------------------------------------------------- screen
 
@@ -322,9 +343,9 @@ class DeviceTools(private val context: Context) {
     // ---------------------------------------------------------------- apps
 
     private fun launch(pkg: String): ToolOutput {
-        if (pkg.isBlank()) return ToolOutput("缺少包名")
+        if (!pkgRegex.matches(pkg)) return ToolOutput("包名不合法：$pkg")
         val result = ShellGateway.exec(
-            "monkey -p $pkg -c android.intent.category.LAUNCHER 1 2>&1",
+            "monkey -p ${shq(pkg)} -c android.intent.category.LAUNCHER 1 2>&1",
             20000
         )
         val ok = result.output.contains("Events injected: 1") || result.output.contains(":Sending")
@@ -376,8 +397,10 @@ class DeviceTools(private val context: Context) {
     private fun handleSettings(input: JSONObject): ToolOutput {
         val action = input.optString("action")
         val namespace = input.optString("namespace", "system")
+        if (namespace !in allowedNamespaces) return ToolOutput("namespace 只能是 system / secure / global")
         val key = input.optString("key")
         if (key.isBlank()) return ToolOutput("缺少 key")
+        if (!keyRegex.matches(key)) return ToolOutput("key 不合法：$key")
         return when (action) {
             "get" -> {
                 val result = ShellGateway.exec("settings get $namespace $key", 8000)
@@ -419,6 +442,9 @@ class DeviceTools(private val context: Context) {
         val path = input.optString("path")
         if (path.isBlank()) return ToolOutput("缺少 path")
         if (path.contains("..")) return ToolOutput("路径里不允许 ..")
+        if (allowedFileRoots.none { path.startsWith(it) }) {
+            return ToolOutput("只能访问 /sdcard、/data/local/tmp 或应用自己的目录")
+        }
         return when (input.optString("action")) {
             "list" -> {
                 val result = ShellGateway.exec("ls -la '$path' 2>&1 | head -80", 10000)
@@ -436,6 +462,9 @@ class DeviceTools(private val context: Context) {
 
     private fun openUrl(url: String): ToolOutput {
         if (url.isBlank()) return ToolOutput("缺少 url")
+        if (allowedUrlSchemes.none { url.startsWith(it, ignoreCase = true) }) {
+            return ToolOutput("不支持的链接协议")
+        }
         val result = ShellGateway.exec("am start -a android.intent.action.VIEW -d '$url' 2>&1", 15000)
         return ToolOutput(if (result.ok) "已打开 $url" else "打开失败：${result.joined(400)}")
     }
