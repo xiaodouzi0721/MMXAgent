@@ -15,7 +15,7 @@ import urllib.error
 import urllib.request
 
 OWNER = "xiaodouzi0721"
-REPO = "MMXAgent"
+REPO = "MiniMaxAgent"
 BRANCH = "main"
 TOKEN_FILE = "/data/local/tmp/gh_token"
 

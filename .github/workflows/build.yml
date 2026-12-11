@@ -76,8 +76,8 @@ jobs:
             "versionCode": ${{ steps.meta.outputs.code }},
             "apk": {
               "urls": [
-                "https://github.com/xiaodouzi0721/MMXAgent/releases/download/${{ steps.meta.outputs.tag }}/app-debug.apk",
-                "https://github.com/xiaodouzi0721/MMXAgent/releases/latest/download/app-debug.apk"
+                "https://github.com/xiaodouzi0721/MiniMaxAgent/releases/download/${{ steps.meta.outputs.tag }}/app-debug.apk",
+                "https://github.com/xiaodouzi0721/MiniMaxAgent/releases/latest/download/app-debug.apk"
               ]
             }
           }
@@ -96,10 +96,10 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: MMX Agent ${{ steps.meta.outputs.version }}
+          name: MiniMax Agent ${{ steps.meta.outputs.version }}
           make_latest: true
           body: |
-            ## MMX Agent ${{ steps.meta.outputs.version }}
+            ## MiniMax Agent ${{ steps.meta.outputs.version }}
 
             构建号：`${{ steps.meta.outputs.code }}` · commit `${{ github.sha }}`
 

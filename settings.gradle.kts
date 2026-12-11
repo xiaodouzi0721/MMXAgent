@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MMXAgent"
+rootProject.name = "MiniMaxAgent"
 include(":app")

@@ -5,7 +5,7 @@
 - 包名：`com.mmx.agent`
 - 应用名：MiniMax Agent
 - 当前版本：`0.2.0 (2)`
-- 仓库：`github.com/xiaodouzi0721/MMXAgent`（public，main 分支）
+- 仓库：`github.com/xiaodouzi0721/MiniMaxAgent`（public，main 分支）
 - 本地路径：`/sdcard/Projects/MiniMaxAgent`
 
 ## 目录索引
