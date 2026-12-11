@@ -24,7 +24,7 @@ class VoiceController(private val context: Context) {
         onError: (String) -> Unit,
     ) {
         if (!isAvailable) {
-            onError("这台手机没有可用的语音识别服务")
+            onError(com.mmx.agent.core.z("这台手机没有可用的语音识别服务"))
             return
         }
         stop()
@@ -66,7 +66,7 @@ class VoiceController(private val context: Context) {
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
         runCatching { engine.startListening(intent) }
-            .onFailure { onError(it.message ?: "启动语音识别失败") }
+            .onFailure { onError(it.message ?: com.mmx.agent.core.z("启动语音识别失败")) }
     }
 
     fun stop() {
@@ -78,13 +78,13 @@ class VoiceController(private val context: Context) {
     }
 
     private fun voiceError(code: Int): String = when (code) {
-        SpeechRecognizer.ERROR_AUDIO -> "录音出错"
-        SpeechRecognizer.ERROR_CLIENT -> "语音识别被中断"
-        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "没有麦克风权限"
-        SpeechRecognizer.ERROR_NETWORK -> "语音识别需要联网"
-        SpeechRecognizer.ERROR_NO_MATCH -> "没听清，再说一次"
-        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "语音服务忙，稍后再试"
-        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "没有听到声音"
-        else -> "语音识别失败（$code）"
+        SpeechRecognizer.ERROR_AUDIO -> com.mmx.agent.core.z("录音出错")
+        SpeechRecognizer.ERROR_CLIENT -> com.mmx.agent.core.z("语音识别被中断")
+        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> com.mmx.agent.core.z("没有麦克风权限")
+        SpeechRecognizer.ERROR_NETWORK -> com.mmx.agent.core.z("语音识别需要联网")
+        SpeechRecognizer.ERROR_NO_MATCH -> com.mmx.agent.core.z("没听清，再说一次")
+        SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> com.mmx.agent.core.z("语音服务忙，稍后再试")
+        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> com.mmx.agent.core.z("没有听到声音")
+        else -> com.mmx.agent.core.z("语音识别失败（$code）")
     }
 }

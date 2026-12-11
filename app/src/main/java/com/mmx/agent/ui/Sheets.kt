@@ -64,7 +64,7 @@ private fun SheetHeader(title: String, onDismiss: () -> Unit) {
             ) {
                 Icon(
                     imageVector = Icons.Filled.Close,
-                    contentDescription = "关闭",
+                    contentDescription = com.mmx.agent.core.z("关闭"),
                     tint = Mmx.Ink,
                     modifier = Modifier.size(20.dp)
                 )
@@ -91,13 +91,13 @@ fun EffortSheet(
     onDismiss: () -> Unit,
 ) {
     val options = listOf(
-        "default" to "由模型自己决定",
-        "low" to "快一点，少想一些",
-        "medium" to "平衡",
-        "high" to "想得更久，适合复杂任务",
+        "default" to com.mmx.agent.core.z("由模型自己决定"),
+        "low" to com.mmx.agent.core.z("快一点，少想一些"),
+        "medium" to com.mmx.agent.core.z("平衡"),
+        "high" to com.mmx.agent.core.z("想得更久，适合复杂任务"),
     )
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("推理等级", onDismiss)
+        SheetHeader(com.mmx.agent.core.z("推理等级"), onDismiss)
         options.forEach { (id, desc) ->
             Row(
                 modifier = Modifier
@@ -148,7 +148,7 @@ fun SearchSheet(
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
-            placeholder = { Text("输入标题关键词", fontSize = 14.sp, color = Mmx.InkFaint) },
+            placeholder = { Text(com.mmx.agent.core.z("输入标题关键词"), fontSize = 14.sp, color = Mmx.InkFaint) },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Filled.Search,
@@ -272,15 +272,15 @@ fun AboutSheet(onDismiss: () -> Unit) {
             }
             Spacer(Modifier.height(16.dp))
             Text(
-                text = "手机上的 MiniMax Agent：用无障碍读屏、点击、输入，必要时用 root 执行系统命令。" +
-                    "引擎是自己写的 Kotlin agent loop，按 MiniMax 的 Anthropic 兼容接口通信。",
+                text = com.mmx.agent.core.z("手机上的 MiniMax Agent：用无障碍读屏、点击、输入，必要时用 root 执行系统命令。") +
+                    com.mmx.agent.core.z("引擎是自己写的 Kotlin agent loop，按 MiniMax 的 Anthropic 兼容接口通信。"),
                 fontSize = 13.sp,
                 lineHeight = 20.sp,
                 color = Mmx.InkSoft
             )
             Spacer(Modifier.height(12.dp))
             Text(
-                text = "界面参考 MiniMax Code，非官方客户端。仓库：github.com/xiaodouzi0721/MMXAgent",
+                text = com.mmx.agent.core.z("界面参考 MiniMax Code，非官方客户端。仓库：github.com/xiaodouzi0721/MMXAgent"),
                 fontSize = 12.sp,
                 color = Mmx.InkFaint
             )
@@ -305,7 +305,7 @@ fun SummarySheet(
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             if (message == null) {
-                Text("没有可显示的步骤", fontSize = 13.sp, color = Mmx.InkFaint)
+                Text(com.mmx.agent.core.z("没有可显示的步骤"), fontSize = 13.sp, color = Mmx.InkFaint)
                 return@Column
             }
 
@@ -388,7 +388,7 @@ fun SummarySheet(
             }
 
             if (message.toolCalls.isEmpty() && message.thinking.isBlank()) {
-                Text("这条回复没有思考或工具调用", fontSize = 13.sp, color = Mmx.InkFaint)
+                Text(com.mmx.agent.core.z("这条回复没有思考或工具调用"), fontSize = 13.sp, color = Mmx.InkFaint)
             }
         }
     }
@@ -410,21 +410,21 @@ fun PermissionsSheet(
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             PermissionRow(
                 title = T.s("perm.a11y"),
-                desc = "读屏、点击、输入的基础权限（必需）",
+                desc = com.mmx.agent.core.z("读屏、点击、输入的基础权限（必需）"),
                 ready = a11yReady,
                 onEnable = onEnableA11y
             )
             Spacer(Modifier.height(10.dp))
             PermissionRow(
                 title = T.s("perm.ime"),
-                desc = "输入中文时自动切换，不用 root",
+                desc = com.mmx.agent.core.z("输入中文时自动切换，不用 root"),
                 ready = imeReady,
                 onEnable = onEnableIme
             )
             Spacer(Modifier.height(10.dp))
             PermissionRow(
                 title = T.s("perm.root"),
-                desc = "有的话能执行系统命令；没有也能用无障碍",
+                desc = com.mmx.agent.core.z("有的话能执行系统命令；没有也能用无障碍"),
                 ready = rootReady,
                 onEnable = onCheckRoot
             )
@@ -474,18 +474,18 @@ private fun iconFor(name: String): ImageVector = when {
 }
 
 private fun stepLabel(call: UiToolCall): String = when (call.name) {
-    "screen_dump" -> "已读取屏幕"
-    "screen_shot" -> "已截图"
-    "screen_tap" -> "已点击"
-    "screen_swipe" -> "已滑动"
-    "screen_text" -> "已输入文字"
-    "app_launch" -> "已启动 App"
-    "app_list" -> "已列出应用"
-    "device_shell" -> "已执行 " + call.args.replace("\n", " ").trim().take(60)
-    "device_info" -> "已查看设备状态"
-    "device_settings" -> "已读取系统设置"
-    "device_clipboard" -> "已操作剪贴板"
-    "device_files" -> "已查看文件"
-    "open_url" -> "已打开链接"
-    else -> "已调用 " + call.name
+    "screen_dump" -> com.mmx.agent.core.z("已读取屏幕")
+    "screen_shot" -> com.mmx.agent.core.z("已截图")
+    "screen_tap" -> com.mmx.agent.core.z("已点击")
+    "screen_swipe" -> com.mmx.agent.core.z("已滑动")
+    "screen_text" -> com.mmx.agent.core.z("已输入文字")
+    "app_launch" -> com.mmx.agent.core.z("已启动 App")
+    "app_list" -> com.mmx.agent.core.z("已列出应用")
+    "device_shell" -> com.mmx.agent.core.z("已执行 ") + call.args.replace("\n", " ").trim().take(60)
+    "device_info" -> com.mmx.agent.core.z("已查看设备状态")
+    "device_settings" -> com.mmx.agent.core.z("已读取系统设置")
+    "device_clipboard" -> com.mmx.agent.core.z("已操作剪贴板")
+    "device_files" -> com.mmx.agent.core.z("已查看文件")
+    "open_url" -> com.mmx.agent.core.z("已打开链接")
+    else -> com.mmx.agent.core.z("已调用 ") + call.name
 }

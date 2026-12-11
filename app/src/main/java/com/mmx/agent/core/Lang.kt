@@ -238,3 +238,41 @@ object T {
 
     fun s(key: String): String = (if (isEnglish()) en[key] else zh[key]) ?: zh[key] ?: key
 }
+
+/** 中文原文 → 英文译文。未收录的回落中文，方便逐步补齐。 */
+private val dict: Map<String, String> = mapOf(
+    "关闭" to "Close", "删除" to "Delete", "取消" to "Cancel", "保存" to "Save",
+    "允许" to "Allow", "拒绝" to "Deny", "全部删除" to "Delete all",
+    "删除会话" to "Delete chat", "会话操作" to "Chat actions", "会话数" to "Chats",
+    "不可恢复" to "Cannot be undone", "先聊天" to "Chat only", "去开启" to "Enable",
+    "启用" to "Enable", "已启用" to "Enabled", "已授权" to "Granted",
+    "未检查" to "Not checked", "已安装" to "Installed", "安装中…" to "Installing…",
+    "已选" to "Selected", "显示" to "Show", "中文" to "中文",
+    "中文输入 IME" to "Chinese input (IME)", "无障碍服务" to "Accessibility service",
+    "root（可选）" to "root (optional)", "root 已授权" to "root granted",
+    "推理等级" to "Reasoning", "单次最大输出 tokens" to "Max output tokens",
+    "改动会自动保存" to "Saved automatically", "应用内更新" to "In-app update",
+    "按需自动切换" to "On demand", "启用失败（需要 root）" to "Failed (needs root)",
+    "未授权也不影响无障碍" to "Not granted (accessibility still works)",
+    "有的话能执行系统命令；没有也能用无障碍" to "Enables shell commands; optional",
+    "拍照或选图" to "Camera or gallery", "平衡" to "Balanced",
+    "快一点，少想一些" to "Faster, less thinking",
+    "想得更久，适合复杂任务" to "Slower, better for complex tasks",
+    "图片已附加" to "Image attached", "图片待发送" to "Image ready",
+    "文件待发送" to "File ready", "图片 + 文件待发送" to "Image + file ready",
+    "只能读取文本类文件" to "Only text files are supported",
+    "本机保存的所有会话都会被删掉，不可恢复。" to "All chats on this device will be deleted permanently.",
+    "手机上的 MiniMax Agent：用无障碍读屏、点击、输入，必要时用 root 执行系统命令。" +
+        "引擎是自己写的 Kotlin agent loop，按 MiniMax 的 Anthropic 兼容接口通信。" to
+        "MiniMax Agent on your phone: screen reading, tapping and typing via accessibility, " +
+        "shell commands when root is available. The agent loop is written in Kotlin and talks to MiniMax's Anthropic-compatible API.",
+    "已读取屏幕" to "Read the screen", "已截图" to "Took a screenshot",
+    "已点击" to "Tapped", "已滑动" to "Swiped", "已输入文字" to "Typed text",
+    "已启动 App" to "Launched app", "已列出应用" to "Listed apps",
+    "已查看设备状态" to "Checked device state", "已读取系统设置" to "Read system settings",
+    "已操作剪贴板" to "Used clipboard", "已查看文件" to "Looked at files",
+    "已打开链接" to "Opened link",
+)
+
+/** 按当前语言翻译一条中文原文。 */
+fun z(original: String): String = if (T.isEnglish()) dict[original] ?: original else original

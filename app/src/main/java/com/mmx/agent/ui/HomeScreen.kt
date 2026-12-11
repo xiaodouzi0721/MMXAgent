@@ -67,7 +67,7 @@ fun HomeScreen(
                     .padding(start = 16.dp, end = 16.dp, top = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CircleGhostButton(icon = Icons.Filled.Menu, desc = "菜单", onClick = onOpenDrawer)
+                CircleGhostButton(icon = Icons.Filled.Menu, desc = com.mmx.agent.core.z("菜单"), onClick = onOpenDrawer)
             }
 
             Spacer(Modifier.weight(1f))

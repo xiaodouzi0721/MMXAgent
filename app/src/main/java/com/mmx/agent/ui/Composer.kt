@@ -94,7 +94,7 @@ fun Composer(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CirclePlainButton(icon = Icons.Filled.Add, desc = "附件", onClick = onAttach)
+                CirclePlainButton(icon = Icons.Filled.Add, desc = com.mmx.agent.core.z("附件"), onClick = onAttach)
                 Spacer(Modifier.weight(1f))
                 ModelPill(model = model, effort = effort, onClick = onModelClick)
                 Spacer(Modifier.width(6.dp))
@@ -125,7 +125,7 @@ fun Composer(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     imageVector = Icons.Filled.ArrowUpward,
-                                    contentDescription = "发送",
+                                    contentDescription = com.mmx.agent.core.z("发送"),
                                     tint = Mmx.Surface,
                                     modifier = Modifier.size(20.dp)
                                 )

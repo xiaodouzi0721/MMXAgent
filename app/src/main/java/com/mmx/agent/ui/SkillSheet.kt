@@ -54,7 +54,7 @@ fun SkillSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "关闭",
+                        contentDescription = com.mmx.agent.core.z("关闭"),
                         tint = Mmx.Ink,
                         modifier = Modifier.size(20.dp)
                     )

@@ -55,7 +55,7 @@ fun AttachSheet(
                 ) {
                     Icon(
                         imageVector = Icons.Filled.Close,
-                        contentDescription = "关闭",
+                        contentDescription = com.mmx.agent.core.z("关闭"),
                         tint = Mmx.Ink,
                         modifier = Modifier.size(20.dp)
                     )
@@ -99,7 +99,7 @@ fun AttachSheet(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.Outlined.CameraAlt,
-                        contentDescription = "拍照或选图",
+                        contentDescription = com.mmx.agent.core.z("拍照或选图"),
                         tint = Mmx.Ink,
                         modifier = Modifier.size(26.dp)
                     )

@@ -106,7 +106,7 @@ fun ChatScreen(
                 .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            CirclePlainButton(icon = Icons.Filled.Menu, desc = "菜单", onClick = onOpenDrawer)
+            CirclePlainButton(icon = Icons.Filled.Menu, desc = com.mmx.agent.core.z("菜单"), onClick = onOpenDrawer)
             Text(
                 text = title,
                 fontSize = 17.sp,
@@ -221,7 +221,7 @@ private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
             }
             if (message.imageCount > 0) {
                 Text(
-                    text = "已附 ${message.imageCount} 张图片",
+                    text = com.mmx.agent.core.z("已附 ${message.imageCount} 张图片"),
                     fontSize = 11.sp,
                     color = Mmx.InkFaint,
                     modifier = Modifier.padding(top = 4.dp, end = 4.dp)
@@ -276,8 +276,8 @@ private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
 
 private fun summaryLabel(message: UiMessage): String {
     val parts = mutableListOf<String>()
-    if (message.thinking.isNotBlank()) parts.add("思考 1 次")
-    if (message.toolCalls.isNotEmpty()) parts.add("使用 ${message.toolCalls.size} 个工具")
+    if (message.thinking.isNotBlank()) parts.add(com.mmx.agent.core.z("思考 1 次"))
+    if (message.toolCalls.isNotEmpty()) parts.add(com.mmx.agent.core.z("使用 ${message.toolCalls.size} 个工具"))
     return parts.joinToString(", ")
 }
 

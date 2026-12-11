@@ -103,10 +103,10 @@ fun App() {
         if (language.isBlank()) {
             AlertDialog(
                 onDismissRequest = { },
-                title = { Text("选择语言 / Choose language", fontSize = 17.sp, color = Mmx.Ink) },
+                title = { Text(com.mmx.agent.core.z("选择语言 / Choose language"), fontSize = 17.sp, color = Mmx.Ink) },
                 text = {
                     Text(
-                        text = "选择界面语言，之后可以在设置里随时切换。\nPick the interface language. You can change it later in Settings.",
+                        text = com.mmx.agent.core.z("选择界面语言，之后可以在设置里随时切换。\nPick the interface language. You can change it later in Settings."),
                         fontSize = 14.sp,
                         color = Mmx.InkSoft
                     )
@@ -116,7 +116,7 @@ fun App() {
                         language = "zh"
                         prefs.language = "zh"
                         T.lang = "zh"
-                    }) { Text("中文", color = Mmx.Ink) }
+                    }) { Text(com.mmx.agent.core.z("中文"), color = Mmx.Ink) }
                 },
                 dismissButton = {
                     TextButton(onClick = {
@@ -240,9 +240,9 @@ private fun AppBody(
                     pendingImage = Base64.encodeToString(bytes, Base64.NO_WRAP)
                     pendingImageType = runCatching { context.contentResolver.getType(uri) }
                         .getOrNull() ?: "image/jpeg"
-                    Toast.makeText(context, "图片已附加", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.mmx.agent.core.z("图片已附加"), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "读取图片失败", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.mmx.agent.core.z("读取图片失败"), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -268,12 +268,12 @@ private fun AppBody(
                             )
                         } else null
                     }
-                }.getOrNull() ?: "文件"
+                }.getOrNull() ?: com.mmx.agent.core.z("文件")
                 if (text != null) {
                     pendingFile = name to text
-                    Toast.makeText(context, "已附加文件：$name", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.mmx.agent.core.z("已附加文件：$name"), Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(context, "只能读取文本类文件", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, com.mmx.agent.core.z("只能读取文本类文件"), Toast.LENGTH_SHORT).show()
                 }
             }
         }
@@ -286,7 +286,7 @@ private fun AppBody(
         if (granted) {
             voiceStarter.value()
         } else {
-            Toast.makeText(context, "需要麦克风权限才能语音输入", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, com.mmx.agent.core.z("需要麦克风权限才能语音输入"), Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -322,7 +322,7 @@ private fun AppBody(
             append(typed)
             if (file != null) {
                 if (typed.isNotEmpty()) append("\n\n")
-                append("【附件 ${file.first}】\n")
+                append(com.mmx.agent.core.z("【附件 ${file.first}】\n"))
                 append(file.second)
             }
         }.trim()
@@ -478,15 +478,15 @@ private fun AppBody(
                 ) {
                     Text(
                         text = when {
-                            pendingImage != null && pendingFile != null -> "图片 + 文件待发送"
-                            pendingImage != null -> "图片待发送"
-                            else -> "文件待发送：${pendingFile?.first}"
+                            pendingImage != null && pendingFile != null -> com.mmx.agent.core.z("图片 + 文件待发送")
+                            pendingImage != null -> com.mmx.agent.core.z("图片待发送")
+                            else -> com.mmx.agent.core.z("文件待发送：${pendingFile?.first}")
                         },
                         fontSize = 12.sp,
                         color = Mmx.Ink
                     )
                     Text(
-                        text = "移除",
+                        text = com.mmx.agent.core.z("移除"),
                         fontSize = 12.sp,
                         color = Mmx.Accent,
                         modifier = Modifier.clickable {
@@ -630,10 +630,10 @@ private fun AppBody(
     runtime.approval?.let { request ->
         AlertDialog(
             onDismissRequest = { runtime.resolveApproval(false) },
-            title = { Text("需要确认", fontSize = 17.sp, color = Mmx.Ink) },
+            title = { Text(com.mmx.agent.core.z("需要确认"), fontSize = 17.sp, color = Mmx.Ink) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("模型想执行：${request.tool}", fontSize = 14.sp, color = Mmx.Ink)
+                    Text(com.mmx.agent.core.z("模型想执行：${request.tool}"), fontSize = 14.sp, color = Mmx.Ink)
                     Text(
                         text = request.args,
                         fontSize = 12.sp,
@@ -644,12 +644,12 @@ private fun AppBody(
             },
             confirmButton = {
                 TextButton(onClick = { runtime.resolveApproval(true) }) {
-                    Text("允许", color = Mmx.Ink)
+                    Text(com.mmx.agent.core.z("允许"), color = Mmx.Ink)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { runtime.resolveApproval(false) }) {
-                    Text("拒绝", color = Mmx.Danger)
+                    Text(com.mmx.agent.core.z("拒绝"), color = Mmx.Danger)
                 }
             }
         )
@@ -658,10 +658,10 @@ private fun AppBody(
     if (showPermPrompt) {
         AlertDialog(
             onDismissRequest = { showPermPrompt = false },
-            title = { Text("需要开启手机操作权限", fontSize = 17.sp, color = Mmx.Ink) },
+            title = { Text(com.mmx.agent.core.z("需要开启手机操作权限"), fontSize = 17.sp, color = Mmx.Ink) },
             text = {
                 Text(
-                    text = "读屏、点击、输入这些操作需要无障碍权限。开了之后我才能替你在手机上动手；不开也能聊天。",
+                    text = com.mmx.agent.core.z("读屏、点击、输入这些操作需要无障碍权限。开了之后我才能替你在手机上动手；不开也能聊天。"),
                     fontSize = 14.sp,
                     color = Mmx.InkSoft
                 )
@@ -670,14 +670,14 @@ private fun AppBody(
                 TextButton(onClick = {
                     showPermPrompt = false
                     showSettings = true
-                }) { Text("去开启", color = Mmx.Ink) }
+                }) { Text(com.mmx.agent.core.z("去开启"), color = Mmx.Ink) }
             },
             dismissButton = {
                 TextButton(onClick = {
                     allowChatOnly = true
                     showPermPrompt = false
                 }) {
-                    Text("先聊天", color = Mmx.InkSoft)
+                    Text(com.mmx.agent.core.z("先聊天"), color = Mmx.InkSoft)
                 }
             }
         )
@@ -686,23 +686,23 @@ private fun AppBody(
     sessionMenu?.let { item ->
         AlertDialog(
             onDismissRequest = { sessionMenu = null },
-            title = { Text("会话操作", fontSize = 17.sp, color = Mmx.Ink) },
+            title = { Text(com.mmx.agent.core.z("会话操作"), fontSize = 17.sp, color = Mmx.Ink) },
             text = { Text("「${item.title}」", fontSize = 14.sp, color = Mmx.InkSoft) },
             confirmButton = {
                 TextButton(onClick = {
                     renameText = item.title
                     renaming = item
                     sessionMenu = null
-                }) { Text("重命名", color = Mmx.Ink) }
+                }) { Text(com.mmx.agent.core.z("重命名"), color = Mmx.Ink) }
             },
             dismissButton = {
                 Row {
                     TextButton(onClick = {
                         pendingDelete = item
                         sessionMenu = null
-                    }) { Text("删除", color = Mmx.Danger) }
+                    }) { Text(com.mmx.agent.core.z("删除"), color = Mmx.Danger) }
                     TextButton(onClick = { sessionMenu = null }) {
-                        Text("取消", color = Mmx.InkSoft)
+                        Text(com.mmx.agent.core.z("取消"), color = Mmx.InkSoft)
                     }
                 }
             }
@@ -712,7 +712,7 @@ private fun AppBody(
     renaming?.let { item ->
         AlertDialog(
             onDismissRequest = { renaming = null },
-            title = { Text("重命名会话", fontSize = 17.sp, color = Mmx.Ink) },
+            title = { Text(com.mmx.agent.core.z("重命名会话"), fontSize = 17.sp, color = Mmx.Ink) },
             text = {
                 OutlinedTextField(
                     value = renameText,
@@ -725,11 +725,11 @@ private fun AppBody(
                 TextButton(onClick = {
                     runtime.renameSession(item.id, renameText)
                     renaming = null
-                }) { Text("保存", color = Mmx.Ink) }
+                }) { Text(com.mmx.agent.core.z("保存"), color = Mmx.Ink) }
             },
             dismissButton = {
                 TextButton(onClick = { renaming = null }) {
-                    Text("取消", color = Mmx.InkSoft)
+                    Text(com.mmx.agent.core.z("取消"), color = Mmx.InkSoft)
                 }
             }
         )
@@ -738,16 +738,16 @@ private fun AppBody(
     pendingDelete?.let { item ->
         AlertDialog(
             onDismissRequest = { pendingDelete = null },
-            title = { Text("删除会话", fontSize = 17.sp, color = Mmx.Ink) },
-            text = { Text("「${item.title}」将被永久删除。", fontSize = 14.sp, color = Mmx.InkSoft) },
+            title = { Text(com.mmx.agent.core.z("删除会话"), fontSize = 17.sp, color = Mmx.Ink) },
+            text = { Text(com.mmx.agent.core.z("「${item.title}」将被永久删除。"), fontSize = 14.sp, color = Mmx.InkSoft) },
             confirmButton = {
                 TextButton(onClick = {
                     runtime.deleteSession(item.id)
                     pendingDelete = null
-                }) { Text("删除", color = Mmx.Danger) }
+                }) { Text(com.mmx.agent.core.z("删除"), color = Mmx.Danger) }
             },
             dismissButton = {
-                TextButton(onClick = { pendingDelete = null }) { Text("取消", color = Mmx.InkSoft) }
+                TextButton(onClick = { pendingDelete = null }) { Text(com.mmx.agent.core.z("取消"), color = Mmx.InkSoft) }
             }
         )
     }

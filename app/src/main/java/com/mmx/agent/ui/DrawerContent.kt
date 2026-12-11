@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.AutoAwesome
@@ -85,108 +85,12 @@ fun DrawerContent(
                 Surface(shape = CircleShape, color = Mmx.Card, shadowElevation = 2.dp) {
                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.Notifications,
+                            imageVector = Icons.Outlined.History,
                             contentDescription = T.s("drawer.notify"),
                             tint = Mmx.Ink,
                             modifier = Modifier.size(21.dp)
                         )
                     }
-                }
-                Box(
-                    modifier = Modifier
-                        .padding(top = 10.dp, end = 11.dp)
-                        .size(7.dp)
-                        .background(Color(0xFFE5484D), CircleShape)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(26.dp))
-        DrawerRow(Icons.Outlined.AutoAwesome, T.s("drawer.models"), onModels)
-        DrawerRow(Icons.Outlined.Shield, T.s("drawer.permissions"), onPermissions)
-        DrawerRow(Icons.Outlined.Info, T.s("drawer.about"), onAbout)
-
-        Spacer(Modifier.height(22.dp))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(text = T.s("drawer.recent"), fontSize = 13.sp, color = Mmx.InkFaint)
-            Spacer(Modifier.weight(1f))
-            Icon(
-                imageVector = Icons.Filled.Add,
-                contentDescription = T.s("drawer.new"),
-                tint = Mmx.InkFaint,
-                modifier = Modifier
-                    .size(18.dp)
-                    .clickable { onNewChat() }
-            )
-        }
-
-        Spacer(Modifier.height(6.dp))
-        Column(
-            modifier = Modifier
-                .weight(1f)
-                .verticalScroll(rememberScrollState())
-        ) {
-            if (sessions.isEmpty()) {
-                Text(
-                    text = T.s("drawer.noSessions"),
-                    fontSize = 14.sp,
-                    color = Mmx.InkFaint,
-                    modifier = Modifier.padding(vertical = 12.dp)
-                )
-            }
-            sessions.forEach { session ->
-                Text(
-                    text = session.title,
-                    fontSize = 16.sp,
-                    fontWeight = if (session.id == activeId) FontWeight.Bold else FontWeight.SemiBold,
-                    color = Mmx.Ink,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable(
-                            onClick = { onSelect(session) },
-                            onLongClick = { onDelete(session) }
-                        )
-                        .padding(vertical = 13.dp)
-                )
-            }
-            Spacer(Modifier.height(8.dp))
-            Text(
-                text = T.s("drawer.sessionHint"),
-                fontSize = 12.sp,
-                color = Mmx.InkFaint
-            )
-        }
-
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = 22.dp, top = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            CircleGhostButton(Icons.Filled.Settings, T.s("drawer.settings"), onSettings, 44.dp)
-            CircleGhostButton(Icons.Filled.Search, T.s("drawer.search"), onSearch, 44.dp)
-            Spacer(Modifier.weight(1f))
-            Surface(
-                shape = RoundedCornerShape(22.dp),
-                color = Mmx.Ink,
-                modifier = Modifier.clickable { onNewChat() }
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.Add,
-                        contentDescription = null,
-                        tint = Mmx.Surface,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Text(text = T.s("drawer.chat"), fontSize = 15.sp, color = Mmx.Surface, fontWeight = FontWeight.Medium)
                 }
             }
         }

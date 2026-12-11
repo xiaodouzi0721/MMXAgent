@@ -127,7 +127,7 @@ fun SettingsScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "返回",
+                        contentDescription = com.mmx.agent.core.z("返回"),
                         tint = Mmx.Ink,
                         modifier = Modifier.size(20.dp)
                     )
@@ -156,11 +156,11 @@ fun SettingsScreen(
                     .padding(horizontal = 18.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Chip("国际 api.minimax.io", baseUrl.contains("minimax.io")) {
+                Chip(com.mmx.agent.core.z("国际 api.minimax.io"), baseUrl.contains("minimax.io")) {
                     baseUrl = "https://api.minimax.io/anthropic"
                     prefs.baseUrl = baseUrl
                 }
-                Chip("国内 api.minimaxi.com", baseUrl.contains("minimaxi.com")) {
+                Chip(com.mmx.agent.core.z("国内 api.minimaxi.com"), baseUrl.contains("minimaxi.com")) {
                     baseUrl = "https://api.minimaxi.com/anthropic"
                     prefs.baseUrl = baseUrl
                 }
@@ -173,7 +173,7 @@ fun SettingsScreen(
                 masked = !keyVisible,
                 trailing = {
                     Text(
-                        text = if (keyVisible) "隐藏" else "显示",
+                        text = if (keyVisible) com.mmx.agent.core.z("隐藏") else com.mmx.agent.core.z("显示"),
                         fontSize = 12.sp,
                         color = Mmx.Accent,
                         modifier = Modifier.clickable { keyVisible = !keyVisible }
@@ -188,7 +188,7 @@ fun SettingsScreen(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Text("模型", fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+                Text(com.mmx.agent.core.z("模型"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
                 MODEL_CHOICES.forEach { choice ->
                     Chip(
                         label = choice.title,
@@ -217,10 +217,10 @@ fun SettingsScreen(
                     maxTokens = it.filter(Char::isDigit)
                     prefs.maxTokens = it.toIntOrNull() ?: 8192
                 },
-                label = "单次最大输出 tokens"
+                label = com.mmx.agent.core.z("单次最大输出 tokens")
             )
         }
-        Hint("改动会自动保存")
+        Hint(com.mmx.agent.core.z("改动会自动保存"))
 
         // ---------------- 外观
         GroupLabel(T.s("settings.appearance"))
@@ -243,7 +243,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(T.s("settings.language"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
-            Chip("中文", language == "zh") { onLanguageChange("zh") }
+            Chip(com.mmx.agent.core.z("中文"), language == "zh") { onLanguageChange("zh") }
         }
         Row(
             modifier = Modifier
@@ -252,7 +252,7 @@ fun SettingsScreen(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(T.s("settings.language"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
-            Chip("中文", language == "zh") { onLanguageChange("zh") }
+            Chip(com.mmx.agent.core.z("中文"), language == "zh") { onLanguageChange("zh") }
             Spacer(Modifier.size(8.dp))
             Chip("English", language == "en") { onLanguageChange("en") }
         }
@@ -261,14 +261,14 @@ fun SettingsScreen(
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Security,
-                title = "无障碍服务",
-                value = if (a11yReady) "运行中" else "未启用",
+                title = com.mmx.agent.core.z("无障碍服务"),
+                value = if (a11yReady) com.mmx.agent.core.z("运行中") else com.mmx.agent.core.z("未启用"),
                 valueColor = if (a11yReady) Mmx.Ok else Mmx.Danger,
-                action = "启用"
+                action = com.mmx.agent.core.z("启用")
             ) {
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { A11yEnabler.enableViaRoot() }
-                    Toast.makeText(context, if (ok) "无障碍已启用" else "需要在系统设置里手动开启", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, if (ok) com.mmx.agent.core.z("无障碍已启用") else com.mmx.agent.core.z("需要在系统设置里手动开启"), Toast.LENGTH_SHORT).show()
                     a11yReady = ok
                     if (!ok) {
                         runCatching {
@@ -283,31 +283,31 @@ fun SettingsScreen(
             Divider()
             RowItem(
                 icon = Icons.Outlined.Keyboard,
-                title = "中文输入 IME",
-                value = imeState ?: "按需自动切换",
-                action = "启用"
+                title = com.mmx.agent.core.z("中文输入 IME"),
+                value = imeState ?: com.mmx.agent.core.z("按需自动切换"),
+                action = com.mmx.agent.core.z("启用")
             ) {
                 scope.launch {
                     imeState = withContext(Dispatchers.IO) {
                         ShellGateway.exec("ime enable ${MmxImeService.IME_ID}", 8000)
                         val list = ShellGateway.exec("ime list -s", 8000).output
-                        if (list.contains(MmxImeService.IME_ID)) "已启用" else "启用失败（需要 root）"
+                        if (list.contains(MmxImeService.IME_ID)) com.mmx.agent.core.z("已启用") else com.mmx.agent.core.z("启用失败（需要 root）")
                     }
                 }
             }
             Divider()
             RowItem(
                 icon = Icons.Outlined.SettingsBrightness,
-                title = "root（可选）",
-                value = if (rootReady) "已授权" else "未授权也不影响无障碍",
+                title = com.mmx.agent.core.z("root（可选）"),
+                value = if (rootReady) com.mmx.agent.core.z("已授权") else com.mmx.agent.core.z("未授权也不影响无障碍"),
                 valueColor = if (rootReady) Mmx.Ok else Mmx.InkSoft,
-                action = if (rootBusy) "检测中" else "检测"
+                action = if (rootBusy) com.mmx.agent.core.z("检测中") else com.mmx.agent.core.z("检测")
             ) {
                 if (!rootBusy) {
                     rootBusy = true
                     scope.launch {
                         rootReady = withContext(Dispatchers.IO) { ShellGateway.checkRoot() }
-                        Toast.makeText(context, if (rootReady) "root 已授权" else "没有 root 授权（不影响无障碍）", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(context, if (rootReady) com.mmx.agent.core.z("root 已授权") else com.mmx.agent.core.z("没有 root 授权（不影响无障碍）"), Toast.LENGTH_SHORT).show()
                         rootBusy = false
                     }
                 }
@@ -319,23 +319,23 @@ fun SettingsScreen(
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.SystemUpdate,
-                title = "应用内更新",
+                title = com.mmx.agent.core.z("应用内更新"),
                 value = when (val state = updateState) {
-                    is UpdateChecker.State.Idle -> "未检查"
-                    is UpdateChecker.State.Checking -> "检查中…"
-                    is UpdateChecker.State.Available -> "有新版本 v${state.info.version}"
-                    is UpdateChecker.State.Downloading -> "下载中 ${state.percent}%"
-                    is UpdateChecker.State.Installing -> "安装中…"
-                    is UpdateChecker.State.Done -> "已安装"
+                    is UpdateChecker.State.Idle -> com.mmx.agent.core.z("未检查")
+                    is UpdateChecker.State.Checking -> com.mmx.agent.core.z("检查中…")
+                    is UpdateChecker.State.Available -> com.mmx.agent.core.z("有新版本 v${state.info.version}")
+                    is UpdateChecker.State.Downloading -> com.mmx.agent.core.z("下载中 ${state.percent}%")
+                    is UpdateChecker.State.Installing -> com.mmx.agent.core.z("安装中…")
+                    is UpdateChecker.State.Done -> com.mmx.agent.core.z("已安装")
                     is UpdateChecker.State.Failed -> state.message
                 },
                 action = when (updateState) {
-                    is UpdateChecker.State.Available -> "立即更新"
+                    is UpdateChecker.State.Available -> com.mmx.agent.core.z("立即更新")
                     is UpdateChecker.State.Checking,
                     is UpdateChecker.State.Downloading,
                     is UpdateChecker.State.Installing -> null
 
-                    else -> "检查"
+                    else -> com.mmx.agent.core.z("检查")
                 }
             ) {
                 when (val state = updateState) {
@@ -358,14 +358,14 @@ fun SettingsScreen(
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Bolt,
-                title = "本次会话",
-                value = "输入 ${runtime.inputTokens} · 输出 ${runtime.outputTokens}"
+                title = com.mmx.agent.core.z("本次会话"),
+                value = com.mmx.agent.core.z("输入 ${runtime.inputTokens} · 输出 ${runtime.outputTokens}")
             )
             Divider()
             RowItem(
                 icon = Icons.Outlined.Style,
-                title = "会话数",
-                value = "${runtime.sessionList.size} 个"
+                title = com.mmx.agent.core.z("会话数"),
+                value = com.mmx.agent.core.z("${runtime.sessionList.size} 个")
             )
         }
 
@@ -384,7 +384,7 @@ fun SettingsScreen(
                     .padding(horizontal = 18.dp, vertical = 16.dp)
             ) {
                 Text(
-                    text = "界面参考 MiniMax Code · 非官方客户端 · github.com/xiaodouzi0721/MMXAgent",
+                    text = com.mmx.agent.core.z("界面参考 MiniMax Code · 非官方客户端 · github.com/xiaodouzi0721/MMXAgent"),
                     fontSize = 12.sp,
                     color = Mmx.InkFaint
                 )
@@ -397,9 +397,9 @@ fun SettingsScreen(
             RowItem(
                 icon = Icons.Outlined.Palette,
                 title = T.s("settings.deleteAll"),
-                value = "不可恢复",
+                value = com.mmx.agent.core.z("不可恢复"),
                 valueColor = Mmx.Danger,
-                action = "删除"
+                action = com.mmx.agent.core.z("删除")
             ) { confirmClear = true }
         }
 
@@ -424,12 +424,12 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { confirmClear = false },
             title = { Text(T.s("settings.deleteAll"), fontSize = 17.sp, color = Mmx.Ink) },
-            text = { Text("本机保存的所有会话都会被删掉，不可恢复。", fontSize = 14.sp, color = Mmx.InkSoft) },
+            text = { Text(com.mmx.agent.core.z("本机保存的所有会话都会被删掉，不可恢复。"), fontSize = 14.sp, color = Mmx.InkSoft) },
             confirmButton = {
                 TextButton(onClick = {
                     runtime.sessionList.toList().forEach { runtime.deleteSession(it.id) }
                     confirmClear = false
-                }) { Text("全部删除", color = Mmx.Danger) }
+                }) { Text(com.mmx.agent.core.z("全部删除"), color = Mmx.Danger) }
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {

@@ -76,7 +76,7 @@ fun ModelSheet(
                         if (choice.id == current) {
                             Icon(
                                 imageVector = Icons.Filled.Check,
-                                contentDescription = "已选",
+                                contentDescription = com.mmx.agent.core.z("已选"),
                                 tint = Mmx.Ink,
                                 modifier = Modifier.size(18.dp)
                             )
