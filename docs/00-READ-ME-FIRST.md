@@ -1,33 +1,50 @@
-# MMX Agent —— 交接手册（给下一个 AI / 给未来的自己）
+# MiniMax Agent —— 项目总览（先看这个）
 
-> 这是一个**独立新项目**，和 `/sdcard/azxzzz` 里的 DSH Studio 无关（那边只借用了 GitHub 账号与推送方式）。
-> 本文件是 MMX Agent 的唯一入口。
+一个自建的**安卓手机操作 Agent**：UI 参考 MiniMax Code，但不是它的修改版，代码全部自己写的。
 
-## 一句话
+- 包名：`com.mmx.agent`
+- 应用名：MiniMax Agent
+- 当前版本：`0.2.0 (2)`
+- 仓库：`github.com/xiaodouzi0721/MMXAgent`（public，main 分支）
+- 本地路径：`/sdcard/Projects/MiniMaxAgent`
 
-给 MiniMax 做一个手机 Agent：UI 复刻 **MiniMax Code**，引擎是**自己写的 Kotlin loop**（不魔改 DSH、不嵌 Node），
-能力层用**无障碍 + root 双通道**，全程在这台手机上开发、编译、安装、验证。
+## 目录索引
 
-## 关键路径
-
-| 项 | 值 |
+| 位置 | 内容 |
 |---|---|
-| 仓库 | `xiaodouzi0721/MMXAgent`（public，分支 `main`） |
-| 源码 | `/sdcard/Projects/MiniMaxAgent` |
-| 包名 | `com.mmx.agent` |
-| 版本 | `0.2.0` / versionCode `2` |
-| 构建 | `sh /sdcard/Projects/MiniMaxAgent/build.sh`（本机，约 15–30 秒） |
-| 推送 | `python3 tools/push.py "English || 中文"`（Trees API） |
-| Token | `/data/local/tmp/gh_token`（curl/API 必须 `--ipv4`） |
-| 装包 | `su -c "pm install -r -t /data/local/tmp/mmx-agent.apk"` |
-| 自检 | `am broadcast -a com.mmx.agent.action.SELFTEST -n com.mmx.agent/.core.SelfTestReceiver -f 32` → `/sdcard/Android/data/com.mmx.agent/files/selftest.txt` |
-| CI | GitHub Actions **手动触发**（workflow_dispatch），出包并发 release |
+| `源码/` | 全部源码：35 个 `.kt` + 资源 + 清单 + gradle wrapper + CI + tools（可独立编译） |
+| `文档/00-READ-ME-FIRST.md` | 本文件，总览 |
+| `文档/01-架构与文件.md` | 分层、每个文件管什么、发一句话的数据流 |
+| `文档/02-构建与发布.md` | 本机编译、版本矩阵、push 脚本、CI、图标重生成、自检 |
+| `文档/03-当前状态与待办.md` | 做完的 / 待办 / 已知问题 / 环境限制 |
+| `文档/04-MiniMaxCode-界面参考.md` | 竞品界面拆解（照它做的依据） |
+| `文档/05-安全设计.md` | 特权通道、命令注入防护、审批、隐私、密钥存储 |
+| `文档/06-国际化与文案.md` | 中英双语两层机制、加词条步骤、排查残留中文 |
+| `文档/07-后续开发方向.md` | 想法池：能力 / 出口 / 体验 / 工程 |
+| `文档/08-接口与模型.md` | MiniMax 端点、模型 ID、thinking 预算、SSE 事件、错误对照 |
+| `文档/09-设备与环境.md` | 本机规格、全部路径、常用命令、权限清单 |
+| `文档/10-版本与发布记录.md` | 版本号怎么改、CI 发版、发版前自检清单 |
+| `文档/11-设备环境与工具清单.md` | 本机规格、root/Shizuku 状态、AndroidIDE/Termux 路径、系统命令清单 |
+| `经验/踩坑记录.md` | 22 条真实踩坑，改代码前必看 |
+| `GitHub账号信息.txt` | 账号 / 仓库 / 令牌 / 推送命令（**私密**） |
 
-## 两条原则
+## 它是什么
 
-1. **本机能编就不上云**：15–30 秒出包，比 CI 快两个数量级；CI 只用来发版。
-2. **没在真机上看过就不算做完**：至少跑 `SELFTEST` 广播，把 `/sdcard/.../selftest.txt` 读一遍再说结论。
+不是聊天套壳：通过 **无障碍服务**读屏、点击、输入，通过 **ADB（Shizuku）/ root** 执行系统命令，
+用自己写的 Kotlin agent loop 调 MiniMax 的 Anthropic 兼容接口（`/v1/messages`，SSE 流式 + 工具调用）。
 
-## 现在到哪了
+## 三条能力通道
 
-见 `03-当前状态与待办.md`。架构见 `01-架构与文件.md`，构建发布见 `02-构建与发布.md`。
+1. **无障碍（必需，免 root）**：读屏、点击、滑动、输入
+2. **ADB / Shizuku（推荐，免 root）**：shell 命令，uid 2000
+3. **root（可选）**：su 执行，权限更全
+
+> 覆盖安装后系统会**清掉无障碍绑定**，需要重新去「侧边栏 → 权限与能力」开启（所有无障碍 App 都这样）。
+
+## 怎么最快跑起来
+
+1. 打开 `源码/`，用 Android Studio 或 AndroidIDE 导入
+2. 编译安装，见 `文档/02-构建与发布.md`
+3. 开无障碍（侧边栏 → 权限与能力）
+4. 设置里填 API Key（国内端点默认已选好）
+5. 发一句话试试："看看我屏幕上有什么"

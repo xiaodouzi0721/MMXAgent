@@ -1,81 +1,124 @@
-# MMX Agent
+# MiniMax Agent
 
-安卓手机上的 MiniMax Agent。界面参考 **MiniMax Code**，引擎是**自己写的 Kotlin agent loop**
-（不 fork DSH、不嵌 Node），能力层走**无障碍 + root 双通道**。
+手机上的 **MiniMax Agent**：让模型真的能操作你的安卓手机——读屏、点击、输入、跑系统命令。
 
-- 模型：MiniMax-M4 / MiniMax-M3.1-Flash（Anthropic 兼容协议，流式 + thinking + tool_use）
-- 包名：`com.mmx.agent`　版本：`0.2.0`
-- 体积：debug ~63 MB / **R8 release ~2.6 MB**
+界面参考 [MiniMax Code](https://www.minimaxi.com)，但**不是它的修改版**：引擎是自己写的 Kotlin agent loop，
+不 fork 别的 agent 项目、不嵌 Node 运行时。
 
-## 能力
+<p align="left">
+  <b>包名</b> com.mmx.agent ·
+  <b>版本</b> 0.3.0 ·
+  <b>minSdk</b> 29 ·
+  <b>targetSdk</b> 37
+</p>
 
-| 工具 | 说明 | 需要 root |
-|---|---|---|
-| `screen_dump` | 读屏元素树（无障碍优先，回退 uiautomator） | 否 |
-| `screen_shot` | 截图并缩放回传给多模态模型 | 是 |
-| `screen_tap` | 按元素编号点击（无障碍节点）或坐标 | 否 |
-| `screen_swipe` | 手势滑动 / 滚动 | 否 |
-| `screen_text` | 输入任意文字：无障碍直写 → input → IME → 剪贴板 | 否 |
-| `app_launch` / `app_list` | 启动 App / 列已装应用 | 是 |
-| `device_info` | 电量、屏幕、前台 App、存储、网络 | 是 |
-| `device_key` | back / home / recents / 音量 / 媒体键 | 是 |
-| `device_settings` | 读写系统设置（写入需确认） | 是 |
-| `device_clipboard` | 读写剪贴板 | 否 |
-| `device_files` | 列目录 / 读文本 | 是 |
-| `open_url` | 打开链接或深链 | 是 |
-| `device_shell` | root 命令（**每条都要用户确认**） | 是 |
+---
 
-安全设计：涉及支付、登录、验证码、发消息给他人、删数据的操作，系统提示要求模型先停下来问用户；
-`device_shell` 与写系统设置走审批弹窗。
+## 它能做什么
 
-## 界面
+给一句自然语言，它会拆成动作并在手机上执行：
 
-复刻 MiniMax Code 的浅色风格：纯白基底、墨黑文字、28dp 圆角输入卡、底部蓝色光晕、
-圆形悬浮按钮、无气泡的助手正文 + thinking 折叠 + 工具卡 + 操作行。
-首页 / 抽屉 / 会话页 / 设置页全部 Compose 实现，吉祥物是自绘的（不占用原版素材）。
+> 「打开设置把屏幕休眠改成 5 分钟」
+> 「看看我当前屏幕上有什么」
+> 「帮我把这个页面上的订单号找出来」
+
+## 三条能力通道
+
+| 通道 | 身份 | 门槛 | 用途 |
+|---|---|---|---|
+| **无障碍服务** | 应用自身 | 免 root，App 内开启 | 读屏、按元素点击、滑动、输入（**必需**） |
+| **ADB / Shizuku** | uid 2000 shell | 装 Shizuku 并用无线调试启动 | shell、启动 App、改系统设置（**推荐，免 root**） |
+| **root（su）** | uid 0 | KernelSU / Magisk | 与 ADB 相同，权限更全（**可选**） |
+
+执行顺序：**ADB → root**，都不可用时工具会明确告诉你缺什么，而不是静默失败。
+
+## 特性
+
+- **流式对话**：SSE 增量上屏，带 thinking、工具卡片、token 用量
+- **摘要时间线**：一条回复里的思考与工具调用合并成可展开的时间线
+- **会话管理**：本地 JSON 持久化、自动标题、长按重命名/删除、恢复时保留工具痕迹
+- **中英双语**：首次启动选语言，设置里随时切换
+- **多模型**：MiniMax-M4 / M3.1-Flash / M3，推理等级 low / medium / high / default
+- **端点可切**：国内 `api.minimaxi.com`（默认）/ 国际 `api.minimax.io`
+- **安全**：API Key 用 Android Keystore 加密；命令注入防护（白名单 + 单引号转义）；读屏跳过密码框；敏感工具默认需确认
+
+## 工具集
+
+| 工具 | 说明 |
+|---|---|
+| `screen_dump` | 读屏元素树（无障碍优先） |
+| `screen_shot` | 截图回传给多模态模型 |
+| `screen_tap` | 按元素编号或坐标点击 |
+| `screen_swipe` | 手势滑动 / 滚动 |
+| `screen_text` | 输入任意文字（无障碍直写 → input → IME） |
+| `app_launch` / `app_list` | 启动 App / 列出已装应用 |
+| `device_info` | 电量、屏幕、前台 App、存储、网络 |
+| `device_key` | back / home / recents / 音量 / 媒体键 |
+| `device_settings` | 读写系统设置（白名单校验） |
+| `device_clipboard` | 读写剪贴板（读取需确认） |
+| `device_files` | 列目录 / 读文本（限制在白名单目录） |
+| `open_url` | 打开链接或深链（协议白名单） |
+| `device_shell` | 执行 shell 命令 |
 
 ## 编译
 
-手机上（不需要电脑，也不需要 Termux）：
+### 手机上（不需要电脑）
+
+用 **AndroidIDE** 打开本仓库，或者用自带的脚本：
 
 ```sh
-sh build.sh            # debug
-sh build.sh release    # R8 正式包
-sh build.sh install    # 构建并静默安装
+sh build.sh            # 编译 debug
+sh build.sh install    # 编译并安装
+sh build.sh release    # R8 精简包（约 2.6 MB）
 ```
 
-使用 AndroidIDE 自带的 JDK 21 / Gradle 9.6.1 / Android SDK（含 platform 37）。
-依赖缓存在 `/data/local/tmp/mmx-gh`。
-
-CI 见 `.github/workflows/build.yml`，**手动触发**，构建并发 release（`app-debug.apk` + `update.json`）。
-
-## 配置
-
-打开 App → 点输入框右侧模型名 → 设置页：
-
-- Base URL：`https://api.minimax.io/anthropic`
-- API Key：MiniMax 开放平台的 key
-- 模型：`MiniMax-M4` / `MiniMax-M3.1-Flash`
-
-然后：顶部黄条点一下授权 root；设置页「设备能力」里可启用无障碍与输入法。
-
-## 自检
+### 电脑上
 
 ```sh
-adb shell am broadcast -a com.mmx.agent.action.SELFTEST -n com.mmx.agent/.core.SelfTestReceiver -f 32
-adb shell cat /sdcard/Android/data/com.mmx.agent/files/selftest.txt
+./gradlew :app:assembleDebug
 ```
 
-输出 root / a11y / ime 状态 + 当前界面前 40 个元素。
+工具链版本见 [`docs/02-构建与发布.md`](docs/02-构建与发布.md)：
+JDK 21 · Gradle 9.6.1 · AGP 9.5.3（内置 Kotlin）· Compose BOM 2026.09.00 · compileSdk 37。
 
-## 还没做
+### CI
 
-- 后台虚拟屏（不占用户屏幕地操作 App）
-- 自动化规则（定时 / 条件触发）
-- 通知读取与回复、语音输入
-- 会话里保存工具轨迹（现在只存 UI 消息）
-- 远程电脑模式
+`.github/workflows/build.yml`，**手动触发**（workflow_dispatch）。
+成功后发布 Release `v<versionName>` 并更新 `update.json`。
 
-## 说明
+## 快速开始
 
-非 MiniMax 官方客户端，仅借用其开放 API 与界面风格。仓库里不含任何密钥。
+1. 安装 APK
+2. 打开 App → 侧边栏 → **权限与能力** → 开启**无障碍服务**
+3. （推荐）安装 Shizuku 并授权 **ADB**，免 root 获得 shell 能力
+4. 设置 → 填 **API Key**（默认国内端点）
+5. 回首页发一句话试试
+
+> 覆盖安装后系统会清掉无障碍绑定，需要重新开启——所有无障碍 App 都这样。
+
+## 文档
+
+| 文档 | 内容 |
+|---|---|
+| [00 总览](docs/00-READ-ME-FIRST.md) | 项目定位与目录 |
+| [01 架构与文件](docs/01-架构与文件.md) | 分层、数据流 |
+| [02 构建与发布](docs/02-构建与发布.md) | 版本矩阵、CI、推送 |
+| [03 当前状态与待办](docs/03-当前状态与待办.md) | 进度与已知问题 |
+| [04 界面参考](docs/04-MiniMaxCode-界面参考.md) | 竞品拆解 |
+| [05 安全设计](docs/05-安全设计.md) | 特权通道与防护 |
+| [06 国际化](docs/06-国际化与文案.md) | 双语机制 |
+| [07 后续方向](docs/07-后续开发方向.md) | 想法池 |
+| [08 接口与模型](docs/08-接口与模型.md) | 端点、模型、SSE |
+| [09 设备与环境](docs/09-设备与环境.md) | 路径与命令 |
+| [10 版本与发布](docs/10-版本与发布记录.md) | 发版流程 |
+| [11 环境与工具](docs/11-设备环境与工具清单.md) | 本机工具链 |
+| [99 踩坑记录](docs/99-踩坑记录.md) | 22 条实战踩坑 |
+
+## 免责声明
+
+本项目是个人自建工具，与 MiniMax 官方无关，不使用其任何素材或代码。
+Agent 会调用系统能力，请自行评估风险；涉及支付、账号、隐私页面的操作建议不要交给它自动执行。
+
+## License
+
+[MIT](LICENSE) © xiaodouzi0721
