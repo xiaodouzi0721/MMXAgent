@@ -413,6 +413,10 @@ class AgentRuntime(
 private fun friendlyError(t: Throwable): String {
     val raw = t.message ?: t.javaClass.simpleName
     return when {
+        raw.contains("insufficient balance", true) || raw.contains("402") ->
+            "账户余额不足（HTTP 402）。\n\n去 platform.minimaxi.com 充值后重试；也可以在设置里换一个有额度的 Key。"
+        raw.contains("rate limit", true) || raw.contains("429") ->
+            "请求太频繁或额度受限（429），稍等一会儿再试。"
         raw.contains("timeout", true) || raw.contains("timed out", true) ->
             "连接超时：网络可能是 IPv6 不通，或需要换成国内端点（设置 → 模型服务）。\n\n原始错误：$raw"
         raw.contains("Unable to resolve host", true) ->

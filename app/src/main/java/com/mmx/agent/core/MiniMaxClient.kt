@@ -89,8 +89,16 @@ class MiniMaxClient(
 
         http.newCall(request).execute().use { response ->
             if (!response.isSuccessful) {
-                val detail = runCatching { response.body.string() }.getOrNull().orEmpty()
-                throw IOException("HTTP ${response.code}: ${detail.take(600)}")
+                val raw = runCatching { response.body.string() }.getOrNull().orEmpty()
+                val parsed = runCatching {
+                    val json = JSONObject(raw)
+                    val err = json.optJSONObject("error")
+                    err?.optJSONObject("error")?.optString("message")
+                        ?: err?.optString("message")
+                        ?: json.optString("message")
+                }.getOrNull().orEmpty()
+                val detail = parsed.ifBlank { raw.take(300) }
+                throw IOException("HTTP ${response.code}: $detail")
             }
             val source = response.body.source()
             val blocks = HashMap<Int, JSONObject>()
