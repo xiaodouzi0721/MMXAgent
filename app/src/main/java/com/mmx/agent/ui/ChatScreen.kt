@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -26,12 +25,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.ThumbUp
+import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.ThumbDown
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
@@ -40,9 +39,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,7 +49,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
@@ -73,11 +69,12 @@ fun ChatScreen(
     onNewChat: () -> Unit,
     onModelClick: () -> Unit,
     onAttach: () -> Unit,
+    onMore: () -> Unit,
+    onOpenSummary: (Long) -> Unit,
     busy: Boolean,
     onStop: () -> Unit,
     onVoice: () -> Unit,
-    onMore: () -> Unit,
-    ) {
+) {
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -121,7 +118,7 @@ fun ChatScreen(
                 verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
                 items(messages, key = { it.id }) { message ->
-                    MessageItem(message)
+                    MessageItem(message, onOpenSummary)
                 }
             }
 
@@ -143,7 +140,9 @@ fun ChatScreen(
                         .size(36.dp)
                         .clickable {
                             scope.launch {
-                                if (messages.isNotEmpty()) listState.animateScrollToItem(messages.lastIndex)
+                                if (messages.isNotEmpty()) {
+                                    listState.animateScrollToItem(messages.lastIndex)
+                                }
                             }
                         }
                 ) {
@@ -191,20 +190,25 @@ fun ChatScreen(
 }
 
 @Composable
-private fun MessageItem(message: UiMessage) {
+private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
     when (message.role) {
         Role.User -> Column(
             modifier = Modifier.fillMaxWidth(),
             horizontalAlignment = Alignment.End
-) {
-            Text(
-                text = message.text,
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                color = Mmx.Ink,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                modifier = Modifier.padding(bottom = 2.dp)
-            )
+        ) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = Mmx.SurfaceMuted,
+                modifier = Modifier.widthIn(max = 300.dp)
+            ) {
+                Text(
+                    text = message.text,
+                    fontSize = 16.sp,
+                    lineHeight = 24.sp,
+                    color = Mmx.Ink,
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
+                )
+            }
             if (message.imageCount > 0) {
                 Text(
                     text = "已附 ${message.imageCount} 张图片",
@@ -222,27 +226,11 @@ private fun MessageItem(message: UiMessage) {
         }
 
         Role.Assistant -> Column(modifier = Modifier.fillMaxWidth()) {
-            if (message.thinking.isNotBlank()) {
+            if (message.thinking.isNotBlank() || message.toolCalls.isNotEmpty()) {
                 SummaryChip(
-                    label = if (message.streaming) "思考中…" else "已深度思考",
-                    details = { Text(message.thinking, fontSize = 13.sp, lineHeight = 20.sp, color = Mmx.InkSoft) }
-                )
-            }
-            if (message.toolCalls.isNotEmpty()) {
-                SummaryChip(
-                    label = toolLabel(message.toolCalls),
-                    running = message.toolCalls.any { it.running },
-                    details = {
-                        message.toolCalls.forEach { call ->
-                            Text(
-                                text = "· ${call.name}  ${call.result?.take(60) ?: "执行中"}",
-                                fontSize = 12.sp,
-                                fontFamily = FontFamily.Monospace,
-                                color = if (call.isError) Mmx.Danger else Mmx.InkSoft,
-                                modifier = Modifier.padding(vertical = 2.dp)
-                            )
-                        }
-                    }
+                    label = if (message.streaming) "正在思考…" else summaryLabel(message),
+                    running = message.streaming,
+                    onClick = { onOpenSummary(message.id) }
                 )
             }
 
@@ -269,59 +257,48 @@ private fun MessageItem(message: UiMessage) {
                 }
             }
 
-            if (!message.streaming && message.text.isNotBlank()) {
+            if (!message.streaming && (message.text.isNotBlank() || message.toolCalls.isNotEmpty())) {
                 ActionRow(message.text, message.ts)
             }
         }
     }
 }
 
-private fun toolLabel(calls: List<UiToolCall>): String {
-    val running = calls.count { it.running }
-    return if (running > 0) "正在执行 $running 个工具…" else "执行了 ${calls.size} 个工具"
+private fun summaryLabel(message: UiMessage): String {
+    val parts = mutableListOf<String>()
+    if (message.thinking.isNotBlank()) parts.add("思考 1 次")
+    if (message.toolCalls.isNotEmpty()) parts.add("使用 ${message.toolCalls.size} 个工具")
+    return parts.joinToString(", ")
 }
 
-/** 折叠摘要条，形如原版的「思考 1 次」「抓取 4 个网页」。 */
+/** 折叠摘要行：点开「摘要」面板，跟 MiniMax Code 的行为一致。 */
 @Composable
 private fun SummaryChip(
     label: String,
-    running: Boolean = false,
-    details: @Composable () -> Unit,
+    running: Boolean,
+    onClick: () -> Unit,
 ) {
-    var expanded by remember { mutableStateOf(false) }
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Mmx.SurfaceMuted,
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 10.dp)
-            .clickable { expanded = !expanded }
+            .clickable { onClick() }
+            .padding(bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    modifier = Modifier
-                        .size(7.dp)
-                        .background(if (running) Mmx.Accent else Mmx.Ok, CircleShape)
-                )
-                Spacer(Modifier.size(8.dp))
-                Text(
-                    text = label,
-                    fontSize = 12.sp,
-                    color = Mmx.InkSoft,
-                    modifier = Modifier.weight(1f)
-                )
-                Text(
-                    text = if (expanded) "收起" else "展开",
-                    fontSize = 11.sp,
-                    color = Mmx.InkFaint
-                )
-            }
-            if (expanded) {
-                Spacer(Modifier.height(6.dp))
-                details()
-            }
-        }
+        Icon(
+            imageVector = Icons.Outlined.Info,
+            contentDescription = null,
+            tint = if (running) Mmx.Accent else Mmx.InkFaint,
+            modifier = Modifier.size(15.dp)
+        )
+        Spacer(Modifier.size(6.dp))
+        Text(
+            text = label,
+            fontSize = 12.sp,
+            color = Mmx.InkSoft
+        )
+        Spacer(Modifier.size(4.dp))
+        Text(text = "›", fontSize = 12.sp, color = Mmx.InkFaint)
     }
 }
 

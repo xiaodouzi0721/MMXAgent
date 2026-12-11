@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -20,6 +21,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Build
+import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.OutlinedTextField
@@ -465,6 +470,316 @@ fun EffortSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+/** 「摘要」底部面板：把一条回复里的思考与工具步骤合并成时间线（对齐 MiniMax Code）。 */
+@Composable
+fun SummarySheet(
+    message: UiMessage?,
+    onDismiss: () -> Unit,
+) {
+    var thinkingOpen by remember { mutableStateOf(false) }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x33000000))
+                .clickable { onDismiss() }
+        )
+        Surface(
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = Mmx.Card,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(bottom = 26.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, bottom = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .background(Mmx.SurfaceSunk, RoundedCornerShape(2.dp))
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(shape = CircleShape, color = Mmx.SurfaceMuted) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable { onDismiss() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "关闭",
+                                tint = Mmx.Ink,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "摘要",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Mmx.Ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 44.dp)
+                    )
+                }
+
+                Column(
+                    modifier = Modifier
+                        .heightIn(max = 520.dp)
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 20.dp, vertical = 6.dp),
+                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                ) {
+                    if (message == null) {
+                        Text("没有可显示的步骤", fontSize = 13.sp, color = Mmx.InkFaint)
+                        return@Column
+                    }
+
+                    if (message.thinking.isNotBlank()) {
+                        Column {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { thinkingOpen = !thinkingOpen },
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Info,
+                                    contentDescription = null,
+                                    tint = Mmx.InkSoft,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(Modifier.size(10.dp))
+                                Text("思考过程", fontSize = 14.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+                                Text(
+                                    if (thinkingOpen) "收起" else "展开",
+                                    fontSize = 12.sp,
+                                    color = Mmx.InkFaint
+                                )
+                            }
+                            if (thinkingOpen) {
+                                Row(modifier = Modifier.padding(top = 8.dp)) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(2.dp)
+                                            .heightIn(min = 40.dp)
+                                            .background(Mmx.Line)
+                                    )
+                                    Text(
+                                        text = message.thinking,
+                                        fontSize = 13.sp,
+                                        lineHeight = 21.sp,
+                                        color = Mmx.InkSoft,
+                                        modifier = Modifier.padding(start = 12.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    message.toolCalls.forEach { call ->
+                        Row(verticalAlignment = Alignment.Top) {
+                            Icon(
+                                imageVector = when {
+                                    call.name.contains("screen") -> Icons.Outlined.Search
+                                    call.name.contains("shell") -> Icons.Outlined.Terminal
+                                    else -> Icons.Outlined.Build
+                                },
+                                contentDescription = null,
+                                tint = if (call.isError) Mmx.Danger else Mmx.InkSoft,
+                                modifier = Modifier
+                                    .padding(top = 2.dp)
+                                    .size(18.dp)
+                            )
+                            Spacer(Modifier.size(10.dp))
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = stepLabel(call),
+                                    fontSize = 13.sp,
+                                    color = Mmx.Ink,
+                                    maxLines = 2
+                                )
+                                if (!call.result.isNullOrBlank()) {
+                                    Text(
+                                        text = call.result.take(80).replace("\n", " "),
+                                        fontSize = 11.sp,
+                                        color = Mmx.InkFaint,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(top = 2.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    if (message.toolCalls.isEmpty() && message.thinking.isBlank()) {
+                        Text("这条回复没有思考或工具调用", fontSize = 13.sp, color = Mmx.InkFaint)
+                    }
+                }
+            }
+        }
+    }
+}
+
+private fun stepLabel(call: UiToolCall): String = when (call.name) {
+    "screen_dump" -> "已读取屏幕"
+    "screen_shot" -> "已截图"
+    "screen_tap" -> "已点击"
+    "screen_swipe" -> "已滑动"
+    "screen_text" -> "已输入文字"
+    "app_launch" -> "已启动 App"
+    "app_list" -> "已列出应用"
+    "device_shell" -> "已执行 " + call.args.replace("\n", " ").trim().take(60)
+    "device_info" -> "已查看设备状态"
+    "device_settings" -> "已读取系统设置"
+    "device_clipboard" -> "已操作剪贴板"
+    "device_files" -> "已查看文件"
+    "open_url" -> "已打开链接"
+    else -> "已调用 " + call.name
+}
+
+/** 权限与能力面板：跟设置页分开，避免侧边栏多个入口跳到同一个窗口。 */
+@Composable
+fun PermissionsSheet(
+    a11yReady: Boolean,
+    rootReady: Boolean,
+    imeReady: Boolean,
+    onEnableA11y: () -> Unit,
+    onEnableIme: () -> Unit,
+    onCheckRoot: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(Color(0x33000000))
+                .clickable { onDismiss() }
+        )
+        Surface(
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            color = Mmx.Card,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+        ) {
+            Column(modifier = Modifier.padding(bottom = 26.dp)) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 10.dp, bottom = 6.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(width = 36.dp, height = 4.dp)
+                            .background(Mmx.SurfaceSunk, RoundedCornerShape(2.dp))
+                    )
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Surface(shape = CircleShape, color = Mmx.SurfaceMuted) {
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clickable { onDismiss() },
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Filled.Close,
+                                contentDescription = "关闭",
+                                tint = Mmx.Ink,
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    Text(
+                        text = "权限与能力",
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = Mmx.Ink,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(end = 44.dp)
+                    )
+                }
+
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    PermissionRow(
+                        title = "无障碍服务",
+                        desc = "读屏、点击、输入的基础权限（必需）",
+                        ready = a11yReady,
+                        onEnable = onEnableA11y
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PermissionRow(
+                        title = "MiniMax 输入通道",
+                        desc = "输入中文时自动切换，不用 root",
+                        ready = imeReady,
+                        onEnable = onEnableIme
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    PermissionRow(
+                        title = "root / Shizuku（可选）",
+                        desc = "有的话能执行系统命令；没有也能用无障碍",
+                        ready = rootReady,
+                        onEnable = onCheckRoot
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissionRow(
+    title: String,
+    desc: String,
+    ready: Boolean,
+    onEnable: () -> Unit,
+) {
+    Surface(
+        shape = RoundedCornerShape(16.dp),
+        color = Mmx.SurfaceMuted,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(title, fontSize = 15.sp, color = Mmx.Ink)
+                Text(desc, fontSize = 12.sp, color = Mmx.InkFaint, modifier = Modifier.padding(top = 2.dp))
+            }
+            Text(
+                text = if (ready) "已开启" else "去开启",
+                fontSize = 13.sp,
+                color = if (ready) Mmx.Ok else Mmx.Accent,
+                modifier = Modifier.clickable { if (!ready) onEnable() }
+            )
         }
     }
 }

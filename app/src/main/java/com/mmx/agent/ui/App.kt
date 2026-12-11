@@ -59,8 +59,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmx.agent.MmxApp
 import com.mmx.agent.core.Skills
+import com.mmx.agent.capability.A11yEnabler
 import com.mmx.agent.capability.ShellGateway
 import com.mmx.agent.core.a11y.MmxA11yService
+import com.mmx.agent.core.input.MmxImeService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -124,6 +126,10 @@ private fun AppBody(
     var showSearch by remember { mutableStateOf(false) }
     var showActivity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showPermissions by remember { mutableStateOf(false) }
+    var summaryMessageId by remember { mutableStateOf<Long?>(null) }
+    var rootReady by remember { mutableStateOf(ShellGateway.rootGranted()) }
+    var imeReady by remember { mutableStateOf(false) }
     var showEffortGlobal by remember { mutableStateOf(false) }
     var pendingImage by remember { mutableStateOf<String?>(null) }
     var pendingImageType by remember { mutableStateOf("image/jpeg") }
@@ -154,6 +160,8 @@ private fun AppBody(
             showSearch -> { showSearch = false; true }
             showActivity -> { showActivity = false; true }
             showAbout -> { showAbout = false; true }
+            showPermissions -> { showPermissions = false; true }
+            summaryMessageId != null -> { summaryMessageId = null; true }
             runtime.approval != null -> { runtime.resolveApproval(false); true }
             showPermPrompt -> { showPermPrompt = false; true }
             pendingDelete != null -> { pendingDelete = null; true }
@@ -325,7 +333,7 @@ private fun AppBody(
                         },
                         onPermissions = {
                             scope.launch { drawerState.close() }
-                            showSettings = true
+                            showPermissions = true
                         },
                         onActivity = { showActivity = true },
                         onAbout = {
@@ -380,6 +388,7 @@ private fun AppBody(
                         onModelClick = { showModelSheet = true },
                         onAttach = { showAttach = true },
                         onMore = { showActivity = true },
+                        onOpenSummary = { id -> summaryMessageId = id },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
                         onVoice = { startVoice() }
@@ -543,6 +552,50 @@ private fun AppBody(
                 showEffortGlobal = false
             },
             onDismiss = { showEffortGlobal = false }
+        )
+    }
+
+    if (showPermissions) {
+        PermissionsSheet(
+            a11yReady = a11yReady,
+            rootReady = rootReady,
+            imeReady = imeReady,
+            onEnableA11y = {
+                scope.launch {
+                    val ok = withContext(Dispatchers.IO) { A11yEnabler.enableViaRoot() }
+                    a11yReady = ok
+                    if (!ok) {
+                        runCatching {
+                            context.startActivity(
+                                android.content.Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)
+                                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    }
+                }
+            },
+            onEnableIme = {
+                scope.launch {
+                    imeReady = withContext(Dispatchers.IO) {
+                        ShellGateway.exec("ime enable ${MmxImeService.IME_ID}", 8000)
+                        val list = ShellGateway.exec("ime list -s", 8000).output
+                        list.contains(MmxImeService.IME_ID)
+                    }
+                }
+            },
+            onCheckRoot = {
+                scope.launch {
+                    rootReady = withContext(Dispatchers.IO) { ShellGateway.checkRoot() }
+                }
+            },
+            onDismiss = { showPermissions = false }
+        )
+    }
+
+    if (summaryMessageId != null) {
+        SummarySheet(
+            message = messages.firstOrNull { it.id == summaryMessageId },
+            onDismiss = { summaryMessageId = null }
         )
     }
 
