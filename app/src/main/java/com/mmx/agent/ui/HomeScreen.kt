@@ -76,7 +76,7 @@ fun HomeScreen(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                LogoImage(size = 92.dp)
+                Mascot(modifier = Modifier.size(88.dp))
                 Spacer(Modifier.height(20.dp))
                 Text(
                     text = T.s("home.greeting"),

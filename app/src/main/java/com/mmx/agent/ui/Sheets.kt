@@ -254,7 +254,7 @@ fun AboutSheet(onDismiss: () -> Unit) {
         SheetHeader(T.s("sheet.about"), onDismiss)
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                LogoImage(size = 56.dp)
+                Mascot(modifier = Modifier.size(56.dp))
                 Spacer(Modifier.size(14.dp))
                 Column {
                     Text(

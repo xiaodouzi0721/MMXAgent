@@ -169,7 +169,7 @@ fun ModelPill(model: String, effort: String, onClick: () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
         Text(
-            text = if (model.length > 10) model.take(9) + "…" else model,
+            text = model.removePrefix("MiniMax-").take(14),
             fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             color = Mmx.Ink
