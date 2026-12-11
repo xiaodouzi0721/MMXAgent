@@ -203,6 +203,22 @@ class AgentRuntime(
         }
     }
 
+    /** 把当前真实能力状态写给模型，避免它以为自己能或不能做某些事。 */
+    private fun systemPrompt(): String {
+        val a11y = com.mmx.agent.core.a11y.MmxA11yService.isReady()
+        val root = ShellGateway.rootGranted()
+        return buildString {
+            append(SYSTEM_PROMPT)
+            appendLine()
+            appendLine()
+            appendLine("## 当前能力状态（实时）")
+            appendLine("- 无障碍读屏/点击/输入：" + if (a11y) "可用" else "不可用（调用会返回提示，请让用户到「权限与能力」里开启）")
+            appendLine("- root 命令：" + if (root) "可用" else "不可用（不影响无障碍操作）")
+            appendLine("- 你可以调用的工具：" + tools.specs.joinToString("、") { it.name })
+            append("你只能通过上面这些工具操作手机；做不到的事直说，不要假装做过。")
+        }
+    }
+
     private suspend fun runTurn() {
         val uiId = seq++
         messages.add(UiMessage(id = uiId, role = Role.Assistant, streaming = true))
@@ -220,7 +236,7 @@ class AgentRuntime(
 
                 client.stream(
                     messages = history,
-                    system = SYSTEM_PROMPT,
+                    system = systemPrompt(),
                     tools = tools.specs,
                     callbacks = MiniMaxClient.Callbacks(
                         onThinking = { piece ->

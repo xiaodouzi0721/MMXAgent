@@ -53,6 +53,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
@@ -144,6 +145,7 @@ private fun AppBody(
     val messages = runtime.messages
     val chatOpen = messages.isNotEmpty() && !showHome
     val voice = remember { VoiceController(context) }
+    val keyboard = LocalSoftwareKeyboardController.current
 
     val screen = when {
         showSettings -> Screen.Settings
@@ -377,7 +379,7 @@ private fun AppBody(
                         input = input,
                         onInputChange = { input = it },
                         onSend = { send() },
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
+                        onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
                         onNewChat = {
                             runtime.newSession()
                             input = TextFieldValue("")
@@ -385,8 +387,8 @@ private fun AppBody(
                             pendingFile = null
                             showHome = false
                         },
-                        onModelClick = { showModelSheet = true },
-                        onAttach = { showAttach = true },
+                        onModelClick = { keyboard?.hide(); showModelSheet = true },
+                        onAttach = { keyboard?.hide(); showAttach = true },
                         onMore = { showActivity = true },
                         onOpenSummary = { id -> summaryMessageId = id },
                         busy = runtime.busy,
@@ -400,9 +402,9 @@ private fun AppBody(
                         input = input,
                         onInputChange = { input = it },
                         onSend = { send() },
-                        onAttach = { showAttach = true },
-                        onModelClick = { showModelSheet = true },
-                        onOpenDrawer = { scope.launch { drawerState.open() } },
+                        onAttach = { keyboard?.hide(); showAttach = true },
+                        onModelClick = { keyboard?.hide(); showModelSheet = true },
+                        onOpenDrawer = { keyboard?.hide(); scope.launch { drawerState.open() } },
                         busy = runtime.busy,
                         onStop = { runtime.stop() },
                         onVoice = { startVoice() }

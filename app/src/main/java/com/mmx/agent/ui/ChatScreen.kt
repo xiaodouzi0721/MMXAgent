@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -76,6 +78,13 @@ fun ChatScreen(
     onVoice: () -> Unit,
 ) {
     val listState = rememberLazyListState()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    val imeOpen = WindowInsets.ime.getBottom(density) > 0
+    LaunchedEffect(imeOpen) {
+        if (imeOpen && messages.isNotEmpty()) {
+            listState.animateScrollToItem(messages.lastIndex)
+        }
+    }
     val scope = rememberCoroutineScope()
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
@@ -87,6 +96,7 @@ fun ChatScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .imePadding()
             .statusBarsPadding()
     ) {
         Row(
@@ -161,7 +171,6 @@ fun ChatScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .imePadding()
                 .navigationBarsPadding()
                 .padding(horizontal = 14.dp)
         ) {
