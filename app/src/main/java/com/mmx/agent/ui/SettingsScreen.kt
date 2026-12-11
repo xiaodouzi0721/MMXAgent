@@ -50,6 +50,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import android.widget.Toast
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,6 +75,7 @@ fun SettingsScreen(
     themeMode: String,
     onThemeChange: (String) -> Unit,
     onBack: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -227,6 +229,7 @@ fun SettingsScreen(
             ) {
                 scope.launch {
                     val ok = withContext(Dispatchers.IO) { A11yEnabler.enableViaRoot() }
+                    Toast.makeText(context, if (ok) "无障碍已启用" else "需要在系统设置里手动开启", Toast.LENGTH_SHORT).show()
                     a11yReady = ok
                     if (!ok) {
                         runCatching {
@@ -249,7 +252,7 @@ fun SettingsScreen(
                     imeState = withContext(Dispatchers.IO) {
                         ShellGateway.exec("ime enable ${MmxImeService.IME_ID}", 8000)
                         val list = ShellGateway.exec("ime list -s", 8000).output
-                        if (list.contains(MmxImeService.IME_ID)) "已启用" else "启用失败"
+                        if (list.contains(MmxImeService.IME_ID)) "已启用" else "启用失败（需要 root）"
                     }
                 }
             }
@@ -265,6 +268,7 @@ fun SettingsScreen(
                     rootBusy = true
                     scope.launch {
                         rootReady = withContext(Dispatchers.IO) { ShellGateway.checkRoot() }
+                        Toast.makeText(context, if (rootReady) "root 已授权" else "没有 root 授权（不影响无障碍）", Toast.LENGTH_SHORT).show()
                         rootBusy = false
                     }
                 }
@@ -333,7 +337,7 @@ fun SettingsScreen(
                 icon = Icons.Outlined.Info,
                 title = "MiniMax Agent",
                 value = "v${BuildConfig.VERSION_NAME}"
-            )
+            ) { onAbout() }
             Divider()
             Row(
                 modifier = Modifier
@@ -363,7 +367,7 @@ fun SettingsScreen(
         Spacer(Modifier.height(30.dp))
     }
 
-    if (confirmClear) {
+
     if (showEffort) {
         EffortSheet(
             current = effort,
@@ -375,6 +379,8 @@ fun SettingsScreen(
             onDismiss = { showEffort = false }
         )
     }
+
+    if (confirmClear) {
 
         AlertDialog(
             onDismissRequest = { confirmClear = false },

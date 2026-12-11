@@ -124,6 +124,7 @@ private fun AppBody(
     var showSearch by remember { mutableStateOf(false) }
     var showActivity by remember { mutableStateOf(false) }
     var showAbout by remember { mutableStateOf(false) }
+    var showEffortGlobal by remember { mutableStateOf(false) }
     var pendingImage by remember { mutableStateOf<String?>(null) }
     var pendingImageType by remember { mutableStateOf("image/jpeg") }
     var pendingFile by remember { mutableStateOf<Pair<String, String>?>(null) }
@@ -352,6 +353,7 @@ private fun AppBody(
                         prefs = prefs,
                         runtime = runtime,
                         themeMode = themeMode,
+                        onAbout = { showAbout = true },
                         onThemeChange = onThemeChange,
                         onBack = {
                             showSettings = false
@@ -451,8 +453,8 @@ private fun AppBody(
                 showModelSheet = false
             },
             onReasoning = {
+                showEffortGlobal = true
                 showModelSheet = false
-                showSettings = true
             },
             onDismiss = { showModelSheet = false }
         )
@@ -531,6 +533,17 @@ private fun AppBody(
         exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
     ) {
         AboutSheet(onDismiss = { showAbout = false })
+    }
+
+    if (showEffortGlobal) {
+        EffortSheet(
+            current = prefs.effort,
+            onSelect = {
+                prefs.effort = it
+                showEffortGlobal = false
+            },
+            onDismiss = { showEffortGlobal = false }
+        )
     }
 
     runtime.approval?.let { request ->
