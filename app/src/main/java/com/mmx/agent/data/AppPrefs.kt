@@ -21,6 +21,10 @@ class AppPrefs(context: Context) {
         get() = sp.getString("effort", "default") ?: "default"
         set(value) = sp.edit().putString("effort", value).apply()
 
+    var maxTokens: Int
+        get() = sp.getInt("max_tokens", 8192)
+        set(value) = sp.edit().putInt("max_tokens", value).apply()
+
     var shizukuGranted: Boolean
         get() = sp.getBoolean("shizuku_granted", false)
         set(value) = sp.edit().putBoolean("shizuku_granted", value).apply()

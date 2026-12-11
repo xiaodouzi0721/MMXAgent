@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -13,7 +12,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.ModalDrawerSheet
 import androidx.compose.material3.ModalNavigationDrawer
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -45,11 +43,7 @@ fun App() {
     val prefs = app.prefs
     val runtime = app.runtime
 
-    var baseUrl by remember { mutableStateOf(prefs.baseUrl) }
-    var apiKey by remember { mutableStateOf(prefs.apiKey) }
     var model by remember { mutableStateOf(prefs.model) }
-    var effort by remember { mutableStateOf(prefs.effort) }
-
     var input by remember { mutableStateOf(TextFieldValue("")) }
     var showSettings by remember { mutableStateOf(false) }
     var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
@@ -62,6 +56,7 @@ fun App() {
 
     LaunchedEffect(messages.size) {
         shellReady = runtime.shellReady()
+        model = prefs.model
     }
 
     fun send() {
@@ -69,6 +64,18 @@ fun App() {
         if (text.isEmpty()) return
         input = TextFieldValue("")
         runtime.send(scope, text)
+    }
+
+    if (showSettings) {
+        SettingsScreen(
+            prefs = prefs,
+            runtime = runtime,
+            onBack = {
+                showSettings = false
+                model = prefs.model
+            }
+        )
+        return
     }
 
     Box(modifier = Modifier.fillMaxSize()) {
@@ -109,7 +116,7 @@ fun App() {
                     title = runtime.title,
                     messages = messages,
                     model = model,
-                    effort = effort,
+                    effort = "default",
                     input = input,
                     onInputChange = { input = it },
                     onSend = { send() },
@@ -124,14 +131,14 @@ fun App() {
             } else {
                 HomeScreen(
                     model = model,
-                    effort = effort,
+                    effort = "default",
                     input = input,
                     onInputChange = { input = it },
                     onSend = { send() },
                     onAttach = {},
                     onModelClick = { showSettings = true },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onConnectPc = {},
+                    onConnectPc = { showSettings = true },
                     busy = runtime.busy,
                     onStop = { runtime.stop() }
                 )
@@ -153,7 +160,13 @@ fun App() {
                     color = Color(0xFF8A5A00),
                     modifier = Modifier
                         .padding(horizontal = 12.dp, vertical = 7.dp)
-                        .clickable { scope.launch { shellReady = withContext(Dispatchers.IO) { runtime.requestShellPermission() } } }
+                        .clickable {
+                            scope.launch {
+                                shellReady = withContext(Dispatchers.IO) {
+                                    runtime.requestShellPermission()
+                                }
+                            }
+                        }
                 )
             }
         }
@@ -203,94 +216,4 @@ fun App() {
             }
         )
     }
-
-    if (showSettings) {
-        SettingsDialog(
-            baseUrl = baseUrl,
-            apiKey = apiKey,
-            model = model,
-            rootReady = shellReady,
-            inputTokens = runtime.inputTokens,
-            outputTokens = runtime.outputTokens,
-            onDismiss = { showSettings = false },
-            onSave = { b, k, m ->
-                baseUrl = b
-                apiKey = k
-                model = m
-                prefs.baseUrl = b
-                prefs.apiKey = k
-                prefs.model = m
-                showSettings = false
-            }
-        )
-    }
-}
-
-@Composable
-private fun SettingsDialog(
-    baseUrl: String,
-    apiKey: String,
-    model: String,
-    rootReady: Boolean,
-    inputTokens: Int,
-    outputTokens: Int,
-    onDismiss: () -> Unit,
-    onSave: (String, String, String) -> Unit,
-) {
-    var b by remember { mutableStateOf(baseUrl) }
-    var k by remember { mutableStateOf(apiKey) }
-    var m by remember { mutableStateOf(model) }
-
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(onClick = { onSave(b.trim(), k.trim(), m.trim()) }) {
-                Text("保存", color = Mmx.Ink)
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("取消", color = Mmx.InkSoft)
-            }
-        },
-        title = { Text("模型服务", fontSize = 18.sp, color = Mmx.Ink) },
-        text = {
-            Column(
-                modifier = Modifier.fillMaxWidth(),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                OutlinedTextField(
-                    value = b,
-                    onValueChange = { b = it },
-                    label = { Text("Base URL") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = k,
-                    onValueChange = { k = it },
-                    label = { Text("API Key") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                OutlinedTextField(
-                    value = m,
-                    onValueChange = { m = it },
-                    label = { Text("模型") },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Text(
-                    text = "root：${if (rootReady) "已授权" else "未授权"}　本会话用量：${inputTokens}+${outputTokens} tokens",
-                    fontSize = 11.sp,
-                    color = Mmx.InkFaint
-                )
-                Text(
-                    text = "默认 Anthropic 兼容端点：https://api.minimax.io/anthropic\n模型：MiniMax-M4 / MiniMax-M3.1-Flash",
-                    fontSize = 11.sp,
-                    color = Mmx.InkFaint
-                )
-            }
-        }
-    )
 }
