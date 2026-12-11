@@ -9,6 +9,7 @@ import android.graphics.BitmapFactory
 import android.util.Base64
 import com.mmx.agent.core.ToolOutput
 import com.mmx.agent.core.ToolSpec
+import com.mmx.agent.core.a11y.MmxA11yService
 import com.mmx.agent.core.input.MmxImeService
 import org.json.JSONArray
 import org.json.JSONObject
@@ -159,6 +160,20 @@ class DeviceTools(private val context: Context) {
     // ------------------------------------------------------------- screen
 
     private fun dumpScreen(): ToolOutput {
+        MmxA11yService.instance?.let { service ->
+            val elements = service.dump()
+            if (elements.isNotEmpty()) {
+                val body = elements.joinToString("\n") { e ->
+                    val flags = buildString {
+                        if (e.clickable) append(" (可点击)")
+                        if (e.editable) append(" (可输入)")
+                        if (e.scrollable) append(" (可滚动)")
+                    }
+                    "[e${e.index}] ${e.text.ifBlank { e.className }}$flags @${e.centerX},${e.centerY}"
+                }
+                return ToolOutput("无障碍树，共 ${elements.size} 个元素：\n$body")
+            }
+        }
         ShellGateway.exec("uiautomator dump /data/local/tmp/mmx_ui.xml 2>&1", 20000)
         val read = ShellGateway.exec("cat /data/local/tmp/mmx_ui.xml", 8000)
         if (!read.output.contains("<hierarchy")) {
@@ -193,6 +208,11 @@ class DeviceTools(private val context: Context) {
 
     private fun tap(input: JSONObject): ToolOutput {
         if (input.has("index")) {
+            MmxA11yService.instance?.let { service ->
+                if (service.click(input.optInt("index"))) {
+                    return ToolOutput("已点击 e${input.optInt("index")}（无障碍节点）")
+                }
+            }
             val index = input.optInt("index")
             val node = lastNodes.firstOrNull { it.index == index }
                 ?: return ToolOutput("编号 e$index 不存在，请重新调用 screen_dump")
@@ -214,6 +234,11 @@ class DeviceTools(private val context: Context) {
         val x2 = input.optInt("x2")
         val y2 = input.optInt("y2")
         val duration = input.optInt("duration_ms", 300)
+        MmxA11yService.instance?.let { service ->
+            if (service.swipe(x1.toFloat(), y1.toFloat(), x2.toFloat(), y2.toFloat(), duration.toLong())) {
+                return ToolOutput("已滑动（无障碍手势）($x1,$y1) → ($x2,$y2)")
+            }
+        }
         val result = ShellGateway.exec("input swipe $x1 $y1 $x2 $y2 $duration")
         return ToolOutput(if (result.ok) "已滑动 ($x1,$y1) → ($x2,$y2)" else "滑动失败：${result.joined(300)}")
     }
@@ -222,6 +247,12 @@ class DeviceTools(private val context: Context) {
 
     private fun typeText(text: String): ToolOutput {
         if (text.isBlank()) return ToolOutput("没有要输入的文字")
+
+        MmxA11yService.instance?.let { service ->
+            if (service.setTextOnFocused(text)) {
+                return ToolOutput("已输入（无障碍直写）：$text")
+            }
+        }
 
         if (text.all { it.code in 32..126 }) {
             val escaped = text.replace("\\", "\\\\").replace("'", "'\\''").replace(" ", "%s")

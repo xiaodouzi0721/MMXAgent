@@ -45,6 +45,27 @@
                 android:resource="@xml/method" />
         </service>
 
+        <service
+            android:name=".core.a11y.MmxA11yService"
+            android:exported="true"
+            android:label="@string/app_name"
+            android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
+            <intent-filter>
+                <action android:name="android.accessibilityservice.AccessibilityService" />
+            </intent-filter>
+            <meta-data
+                android:name="android.accessibilityservice"
+                android:resource="@xml/a11y" />
+        </service>
+
+        <receiver
+            android:name=".core.SelfTestReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.mmx.agent.action.SELFTEST" />
+            </intent-filter>
+        </receiver>
+
     </application>
 
 </manifest>

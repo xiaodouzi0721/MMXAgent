@@ -2,4 +2,5 @@
 <resources>
     <string name="app_name">MMX Agent</string>
     <string name="ime_label">MMX 输入通道</string>
+    <string name="a11y_description">让 MMX Agent 读取屏幕内容并模拟点击、滑动，用于自动化操作手机。</string>
 </resources>
