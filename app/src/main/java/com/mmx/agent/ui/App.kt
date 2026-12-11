@@ -1,5 +1,13 @@
 package com.mmx.agent.ui
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.util.Base64
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +40,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmx.agent.MmxApp
+import com.mmx.agent.core.Skills
 import com.mmx.agent.core.a11y.MmxA11yService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -47,8 +56,12 @@ fun App() {
     var model by remember { mutableStateOf(prefs.model) }
     var input by remember { mutableStateOf(TextFieldValue("")) }
     var showSettings by remember { mutableStateOf(false) }
+    var showModelSheet by remember { mutableStateOf(false) }
+    var showAttach by remember { mutableStateOf(false) }
+    var showSkills by remember { mutableStateOf(false) }
+    var pendingImage by remember { mutableStateOf<String?>(null) }
+    var pendingImageType by remember { mutableStateOf("image/jpeg") }
     var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
-    var shellReady by remember { mutableStateOf(runtime.shellReady()) }
     var a11yReady by remember { mutableStateOf(MmxA11yService.isReady()) }
 
     val scope = rememberCoroutineScope()
@@ -56,17 +69,62 @@ fun App() {
     val messages = runtime.messages
     val chatOpen = messages.isNotEmpty()
 
+    val voice = remember { VoiceController(context) }
+
+    val imagePicker = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            scope.launch {
+                val bytes = withContext(Dispatchers.IO) {
+                    runCatching {
+                        context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                    }.getOrNull()
+                }
+                if (bytes != null && bytes.isNotEmpty()) {
+                    pendingImage = Base64.encodeToString(bytes, Base64.NO_WRAP)
+                    pendingImageType = runCatching {
+                        context.contentResolver.getType(uri)
+                    }.getOrNull() ?: "image/jpeg"
+                    Toast.makeText(context, "图片已附加，发送时一起发出", Toast.LENGTH_SHORT).show()
+                } else {
+                    Toast.makeText(context, "读取图片失败", Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+    }
+
+    val audioPermission = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (!granted) {
+            Toast.makeText(context, "需要麦克风权限才能语音输入", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    fun startVoice() {
+        if (context.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            audioPermission.launch(Manifest.permission.RECORD_AUDIO)
+            return
+        }
+        voice.start(
+            onPartial = { input = TextFieldValue(it) },
+            onFinal = { input = TextFieldValue(it) },
+            onError = { message -> Toast.makeText(context, message, Toast.LENGTH_SHORT).show() }
+        )
+    }
+
     LaunchedEffect(messages.size) {
-        shellReady = runtime.shellReady()
         a11yReady = MmxA11yService.isReady()
         model = prefs.model
     }
 
     fun send() {
         val text = input.text.trim()
-        if (text.isEmpty()) return
+        if (text.isEmpty() && pendingImage == null) return
         input = TextFieldValue("")
-        runtime.send(scope, text)
+        runtime.send(scope, text, pendingImage, pendingImageType)
+        pendingImage = null
     }
 
     if (showSettings) {
@@ -102,6 +160,7 @@ fun App() {
                         onNewChat = {
                             runtime.newSession()
                             input = TextFieldValue("")
+                            pendingImage = null
                             scope.launch { drawerState.close() }
                         },
                         onSettings = {
@@ -109,7 +168,18 @@ fun App() {
                             showSettings = true
                         },
                         onSearch = { scope.launch { drawerState.close() } },
-                        onConnectPc = { scope.launch { drawerState.close() } }
+                        onModels = {
+                            scope.launch { drawerState.close() }
+                            showModelSheet = true
+                        },
+                        onPermissions = {
+                            scope.launch { drawerState.close() }
+                            showSettings = true
+                        },
+                        onAbout = {
+                            scope.launch { drawerState.close() }
+                            showSettings = true
+                        }
                     )
                 }
             }
@@ -119,7 +189,7 @@ fun App() {
                     title = runtime.title,
                     messages = messages,
                     model = model,
-                    effort = "default",
+                    effort = prefs.effort,
                     input = input,
                     onInputChange = { input = it },
                     onSend = { send() },
@@ -127,23 +197,27 @@ fun App() {
                     onNewChat = {
                         runtime.newSession()
                         input = TextFieldValue("")
+                        pendingImage = null
                     },
+                    onModelClick = { showModelSheet = true },
+                    onAttach = { showAttach = true },
                     busy = runtime.busy,
-                    onStop = { runtime.stop() }
+                    onStop = { runtime.stop() },
+                    onVoice = { startVoice() }
                 )
             } else {
                 HomeScreen(
                     model = model,
-                    effort = "default",
+                    effort = prefs.effort,
                     input = input,
                     onInputChange = { input = it },
                     onSend = { send() },
-                    onAttach = {},
-                    onModelClick = { showSettings = true },
+                    onAttach = { showAttach = true },
+                    onModelClick = { showModelSheet = true },
                     onOpenDrawer = { scope.launch { drawerState.open() } },
-                    onConnectPc = { showSettings = true },
                     busy = runtime.busy,
-                    onStop = { runtime.stop() }
+                    onStop = { runtime.stop() },
+                    onVoice = { startVoice() }
                 )
             }
         }
@@ -151,22 +225,68 @@ fun App() {
         if (!a11yReady) {
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = Color(0xFFFFF6E5),
+                color = Mmx.SurfaceMuted,
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .statusBarsPadding()
-                    .padding(horizontal = 16.dp, vertical = 6.dp)
+                    .padding(horizontal = 16.dp)
+                    .padding(top = 64.dp)
             ) {
                 Text(
-                    text = "设备控制未启用 · 点此启用无障碍",
+                    text = "点此启用无障碍 · 让 Agent 能读屏和点击",
                     fontSize = 12.sp,
-                    color = Color(0xFF8A5A00),
+                    color = Mmx.InkSoft,
                     modifier = Modifier
                         .padding(horizontal = 12.dp, vertical = 7.dp)
                         .clickable { showSettings = true }
                 )
             }
         }
+    }
+
+    if (showModelSheet) {
+        ModelSheet(
+            current = model,
+            reasoning = prefs.effort,
+            onSelect = { id ->
+                model = id
+                prefs.model = id
+                showModelSheet = false
+            },
+            onReasoning = {
+                showModelSheet = false
+                showSettings = true
+            },
+            onDismiss = { showModelSheet = false }
+        )
+    }
+
+    if (showAttach) {
+        AttachSheet(
+            onPickImage = {
+                showAttach = false
+                imagePicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            },
+            onPickFile = { showAttach = false },
+            onSkills = {
+                showAttach = false
+                showSkills = true
+            },
+            onDismiss = { showAttach = false }
+        )
+    }
+
+    if (showSkills) {
+        SkillSheet(
+            skills = Skills.presets,
+            onSelect = { skill ->
+                input = TextFieldValue(skill.prompt)
+                showSkills = false
+            },
+            onDismiss = { showSkills = false }
+        )
     }
 
     runtime.approval?.let { request ->

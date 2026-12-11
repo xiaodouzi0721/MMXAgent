@@ -23,9 +23,9 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.FolderOpen
-import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.AutoAwesome
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -54,7 +54,9 @@ fun DrawerContent(
     onNewChat: () -> Unit,
     onSettings: () -> Unit,
     onSearch: () -> Unit,
-    onConnectPc: () -> Unit,
+    onModels: () -> Unit,
+    onPermissions: () -> Unit,
+    onAbout: () -> Unit,
 ) {
     Column(
         modifier = Modifier
@@ -67,8 +69,8 @@ fun DrawerContent(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = "MMX Agent",
-                fontSize = 27.sp,
+                text = "MiniMax Agent",
+                fontSize = 26.sp,
                 fontWeight = FontWeight.Bold,
                 color = Mmx.Ink,
                 letterSpacing = (-0.6).sp
@@ -95,9 +97,9 @@ fun DrawerContent(
         }
 
         Spacer(Modifier.height(26.dp))
-        DrawerRow(Icons.Outlined.Computer, "连接电脑", onConnectPc)
-        DrawerRow(Icons.Outlined.FolderOpen, "资产", {})
-        DrawerRow(Icons.Outlined.MoreHoriz, "更多", {})
+        DrawerRow(Icons.Outlined.AutoAwesome, "模型服务", onModels)
+        DrawerRow(Icons.Outlined.Shield, "权限与能力", onPermissions)
+        DrawerRow(Icons.Outlined.Info, "关于", onAbout)
 
         Spacer(Modifier.height(22.dp))
         Row(

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">MMX Agent</string>
-    <string name="ime_label">MMX 输入通道</string>
-    <string name="a11y_description">让 MMX Agent 读取屏幕内容并模拟点击、滑动，用于自动化操作手机。</string>
+    <string name="app_name">MiniMax Agent</string>
+    <string name="ime_label">MiniMax 输入通道</string>
+    <string name="a11y_description">让 MiniMax Agent 读取屏幕内容并模拟点击、滑动，用于自动化操作手机。</string>
 </resources>

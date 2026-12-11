@@ -50,6 +50,7 @@ fun Composer(
     onAttach: () -> Unit,
     onModelClick: () -> Unit,
     onVoice: () -> Unit,
+    onStop: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
 ) {
@@ -102,7 +103,7 @@ fun Composer(
                         color = Mmx.Ink,
                         modifier = Modifier
                             .size(40.dp)
-                            .clickable { onVoice() }
+                            .clickable { onStop() }
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Box(

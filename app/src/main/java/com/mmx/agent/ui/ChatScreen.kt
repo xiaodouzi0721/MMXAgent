@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -48,8 +49,12 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 @Composable
 fun ChatScreen(
@@ -62,9 +67,12 @@ fun ChatScreen(
     onSend: () -> Unit,
     onOpenDrawer: () -> Unit,
     onNewChat: () -> Unit,
+    onModelClick: () -> Unit,
+    onAttach: () -> Unit,
     busy: Boolean,
     onStop: () -> Unit,
-) {
+    onVoice: () -> Unit,
+    ) {
     val listState = rememberLazyListState()
 
     LaunchedEffect(messages.size, messages.lastOrNull()?.text?.length) {
@@ -81,7 +89,7 @@ fun ChatScreen(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 10.dp),
+                .padding(horizontal = 10.dp, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             CirclePlainButton(icon = Icons.Filled.Menu, desc = "菜单", onClick = onOpenDrawer)
@@ -90,11 +98,12 @@ fun ChatScreen(
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Medium,
                 color = Mmx.Ink,
+                maxLines = 1,
                 modifier = Modifier
                     .weight(1f)
                     .padding(start = 4.dp)
             )
-            CirclePlainButton(icon = Icons.Filled.Add, desc = "新会话", onClick = onNewChat)
+            CirclePlainButton(icon = Icons.Filled.Add, desc = "新对话", onClick = onNewChat)
             CirclePlainButton(icon = Icons.Filled.MoreVert, desc = "更多", onClick = {})
         }
 
@@ -103,13 +112,8 @@ fun ChatScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth(),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 18.dp,
-                end = 18.dp,
-                top = 8.dp,
-                bottom = 16.dp
-            ),
-            verticalArrangement = Arrangement.spacedBy(18.dp)
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             items(messages, key = { it.id }) { message ->
                 MessageItem(message)
@@ -130,9 +134,10 @@ fun ChatScreen(
                 effort = effort,
                 busy = busy,
                 onSend = onSend,
-                onAttach = {},
-                onModelClick = {},
-                onVoice = onStop
+                onAttach = onAttach,
+                onModelClick = onModelClick,
+                onVoice = onVoice,
+                onStop = onStop
             )
             Text(
                 text = "内容由AI生成，重要信息请务必核查",
@@ -149,9 +154,9 @@ fun ChatScreen(
 @Composable
 private fun MessageItem(message: UiMessage) {
     when (message.role) {
-        Role.User -> Row(
+        Role.User -> Column(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.End
+            horizontalAlignment = Alignment.End
         ) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -166,18 +171,53 @@ private fun MessageItem(message: UiMessage) {
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)
                 )
             }
+            if (message.imageCount > 0) {
+                Text(
+                    text = "已附 ${message.imageCount} 张图片",
+                    fontSize = 11.sp,
+                    color = Mmx.InkFaint,
+                    modifier = Modifier.padding(top = 4.dp, end = 4.dp)
+                )
+            }
+            Text(
+                text = clock(message.ts),
+                fontSize = 11.sp,
+                color = Mmx.InkFaint,
+                modifier = Modifier.padding(top = 4.dp, end = 4.dp)
+            )
         }
 
         Role.Assistant -> Column(modifier = Modifier.fillMaxWidth()) {
             if (message.thinking.isNotBlank()) {
-                ThinkingSection(message.thinking, message.streaming)
+                SummaryChip(
+                    label = if (message.streaming) "思考中…" else "已深度思考",
+                    details = { Text(message.thinking, fontSize = 13.sp, lineHeight = 20.sp, color = Mmx.InkSoft) }
+                )
             }
+            if (message.toolCalls.isNotEmpty()) {
+                SummaryChip(
+                    label = toolLabel(message.toolCalls),
+                    running = message.toolCalls.any { it.running },
+                    details = {
+                        message.toolCalls.forEach { call ->
+                            Text(
+                                text = "· ${call.name}  ${call.result?.take(60) ?: "执行中"}",
+                                fontSize = 12.sp,
+                                fontFamily = FontFamily.Monospace,
+                                color = if (call.isError) Color(0xFFC0392B) else Mmx.InkSoft,
+                                modifier = Modifier.padding(vertical = 2.dp)
+                            )
+                        }
+                    }
+                )
+            }
+
             if (message.text.isNotBlank()) {
                 SelectionContainer {
                     RichText(message.text)
                 }
             }
-            message.toolCalls.forEach { ToolCallCard(it) }
+
             if (message.error != null) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
@@ -194,15 +234,26 @@ private fun MessageItem(message: UiMessage) {
                     )
                 }
             }
+
             if (!message.streaming && message.text.isNotBlank()) {
-                ActionRow(message.text)
+                ActionRow(message.text, message.ts)
             }
         }
     }
 }
 
+private fun toolLabel(calls: List<UiToolCall>): String {
+    val running = calls.count { it.running }
+    return if (running > 0) "正在执行 $running 个工具…" else "执行了 ${calls.size} 个工具"
+}
+
+/** 折叠摘要条，形如原版的「思考 1 次」「抓取 4 个网页」。 */
 @Composable
-private fun ThinkingSection(thinking: String, streaming: Boolean) {
+private fun SummaryChip(
+    label: String,
+    running: Boolean = false,
+    details: @Composable () -> Unit,
+) {
     var expanded by remember { mutableStateOf(false) }
     Surface(
         shape = RoundedCornerShape(12.dp),
@@ -213,93 +264,35 @@ private fun ThinkingSection(thinking: String, streaming: Boolean) {
             .clickable { expanded = !expanded }
     ) {
         Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)) {
-            Text(
-                text = if (streaming) "思考中…" else "已深度思考",
-                fontSize = 12.sp,
-                color = Mmx.InkSoft
-            )
-            if (expanded) {
-                Text(
-                    text = thinking,
-                    fontSize = 13.sp,
-                    lineHeight = 20.sp,
-                    color = Mmx.InkSoft,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun ToolCallCard(call: UiToolCall) {
-    Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = Mmx.SurfaceMuted,
-        border = BorderStroke(1.dp, Mmx.Line),
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Box(
                     modifier = Modifier
                         .size(7.dp)
-                        .background(
-                            when {
-                                call.running -> Mmx.Accent
-                                call.isError -> Color(0xFFE5484D)
-                                else -> Color(0xFF30A46C)
-                            },
-                            CircleShape
-                        )
+                        .background(if (running) Mmx.Accent else Color(0xFF30A46C), CircleShape)
                 )
                 Spacer(Modifier.size(8.dp))
                 Text(
-                    text = call.name,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Medium,
-                    fontFamily = FontFamily.Monospace,
-                    color = Mmx.Ink
+                    text = label,
+                    fontSize = 12.sp,
+                    color = Mmx.InkSoft,
+                    modifier = Modifier.weight(1f)
                 )
-                Spacer(Modifier.weight(1f))
                 Text(
-                    text = when {
-                        call.running -> "执行中"
-                        call.isError -> "失败"
-                        else -> "完成"
-                    },
+                    text = if (expanded) "收起" else "展开",
                     fontSize = 11.sp,
                     color = Mmx.InkFaint
                 )
             }
-            if (call.args.isNotBlank()) {
-                Text(
-                    text = call.args,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Mmx.InkSoft,
-                    maxLines = 3,
-                    modifier = Modifier.padding(top = 6.dp)
-                )
-            }
-            if (call.result != null) {
-                Text(
-                    text = call.result,
-                    fontSize = 12.sp,
-                    fontFamily = FontFamily.Monospace,
-                    color = Mmx.InkSoft,
-                    maxLines = 6,
-                    modifier = Modifier.padding(top = 4.dp)
-                )
+            if (expanded) {
+                Spacer(Modifier.height(6.dp))
+                details()
             }
         }
     }
 }
 
 @Composable
-private fun ActionRow(text: String) {
+private fun ActionRow(text: String, ts: Long) {
     val clipboard = LocalClipboardManager.current
     Row(
         modifier = Modifier.padding(top = 10.dp),
@@ -326,14 +319,12 @@ private fun ActionRow(text: String) {
             tint = Mmx.InkFaint,
             modifier = Modifier.size(17.dp)
         )
-        Icon(
-            imageVector = Icons.Filled.ArrowUpward,
-            contentDescription = "跳到最新",
-            tint = Mmx.InkFaint,
-            modifier = Modifier.size(17.dp)
-        )
+        Text(text = clock(ts), fontSize = 11.sp, color = Mmx.InkFaint)
     }
 }
+
+private fun clock(ts: Long): String =
+    SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(ts))
 
 @Composable
 fun RichText(text: String) {
@@ -344,16 +335,19 @@ fun RichText(text: String) {
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = Mmx.SurfaceMuted,
+                    border = BorderStroke(1.dp, Mmx.Line),
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(
-                        text = block.text,
-                        fontSize = 13.sp,
-                        lineHeight = 20.sp,
-                        fontFamily = FontFamily.Monospace,
-                        color = Mmx.Ink,
-                        modifier = Modifier.padding(12.dp)
-                    )
+                    SelectionContainer {
+                        Text(
+                            text = block.text,
+                            fontSize = 13.sp,
+                            lineHeight = 20.sp,
+                            fontFamily = FontFamily.Monospace,
+                            color = Mmx.Ink,
+                            modifier = Modifier.padding(12.dp)
+                        )
+                    }
                 }
             } else {
                 Text(

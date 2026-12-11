@@ -159,11 +159,11 @@ fun SettingsScreen(
                 .padding(horizontal = 16.dp, vertical = 4.dp)
         )
 
-        SectionTitle("设备能力")
+        SectionTitle("权限与能力")
 
         SettingRow(
-            title = "Root 权限",
-            value = if (rootReady) "已授权" else "未授权",
+            title = "root（可选）",
+            value = if (rootReady) "已授权" else "未授权（不影响无障碍）",
             valueColor = if (rootReady) Color(0xFF30A46C) else Color(0xFFC0392B),
             actionLabel = if (rootBusy) "检测中…" else "重新检测",
             onAction = {

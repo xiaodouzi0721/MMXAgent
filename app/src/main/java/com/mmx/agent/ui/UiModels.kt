@@ -22,5 +22,7 @@ data class UiMessage(
     val thinking: String = "",
     val toolCalls: List<UiToolCall> = emptyList(),
     val streaming: Boolean = false,
-    val error: String? = null
+    val error: String? = null,
+    val ts: Long = System.currentTimeMillis(),
+    val imageCount: Int = 0
 )

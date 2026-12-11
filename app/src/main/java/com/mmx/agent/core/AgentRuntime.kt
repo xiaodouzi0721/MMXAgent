@@ -154,7 +154,12 @@ class AgentRuntime(
         approval = null
     }
 
-    fun send(scope: CoroutineScope, text: String) {
+    fun send(
+        scope: CoroutineScope,
+        text: String,
+        imageBase64: String? = null,
+        imageMediaType: String = "image/jpeg",
+    ) {
         if (text.isBlank() || busy) return
 
         if (prefs.apiKey.isBlank()) {
@@ -180,8 +185,18 @@ class AgentRuntime(
         }
 
         if (messages.isEmpty()) renameTitle(text)
-        messages.add(UiMessage(id = seq++, role = Role.User, text = text))
-        history.add(ChatMsg("user", mutableListOf(Block.Text(text))))
+        messages.add(
+            UiMessage(
+                id = seq++,
+                role = Role.User,
+                text = text.ifBlank { "(图片)" },
+                imageCount = if (imageBase64 != null) 1 else 0,
+            )
+        )
+        val userBlocks = mutableListOf<Block>()
+        if (text.isNotBlank()) userBlocks.add(Block.Text(text))
+        if (imageBase64 != null) userBlocks.add(Block.Image(imageMediaType, imageBase64))
+        history.add(ChatMsg("user", userBlocks))
         busy = true
         persist()
         AgentService.start(context, "正在处理：${text.take(20)}")

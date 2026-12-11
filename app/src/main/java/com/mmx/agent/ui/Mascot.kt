@@ -1,14 +1,14 @@
 package com.mmx.agent.ui
 
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 
 /**
- * Placeholder mascot: a friendly black blob with two ears and two feet.
+ * Placeholder mascot: a friendly black blob with two small ears and two feet.
  * Drawn instead of shipping the original logo asset (trademark-safe).
  */
 @Composable
@@ -16,14 +16,17 @@ fun Mascot(modifier: Modifier = Modifier, color: Color = Mmx.Ink) {
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
+        // body: wide, slightly flattened
         drawOval(
             color = color,
-            topLeft = Offset(w * 0.07f, h * 0.19f),
-            size = Size(w * 0.86f, h * 0.66f)
+            topLeft = Offset(w * 0.05f, h * 0.24f),
+            size = Size(w * 0.90f, h * 0.58f)
         )
-        drawCircle(color = color, radius = w * 0.105f, center = Offset(w * 0.245f, h * 0.205f))
-        drawCircle(color = color, radius = w * 0.105f, center = Offset(w * 0.755f, h * 0.205f))
-        drawCircle(color = color, radius = w * 0.115f, center = Offset(w * 0.325f, h * 0.845f))
-        drawCircle(color = color, radius = w * 0.115f, center = Offset(w * 0.675f, h * 0.845f))
+        // ears: small bumps at the top corners
+        drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.265f, h * 0.255f))
+        drawCircle(color = color, radius = w * 0.085f, center = Offset(w * 0.735f, h * 0.255f))
+        // feet: small, tucked under the body
+        drawCircle(color = color, radius = w * 0.095f, center = Offset(w * 0.335f, h * 0.815f))
+        drawCircle(color = color, radius = w * 0.095f, center = Offset(w * 0.665f, h * 0.815f))
     }
 }
