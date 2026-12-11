@@ -496,11 +496,7 @@ private fun AppBody(
         )
     }
 
-    AnimatedVisibility(
-        visible = showSearch,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showSearch) {
         SearchSheet(
             sessions = runtime.sessionList.map { SessionItem(it.id, it.title, it.turns) },
             onSelect = { item ->
@@ -513,22 +509,14 @@ private fun AppBody(
         )
     }
 
-    AnimatedVisibility(
-        visible = showActivity,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showActivity) {
         ActivitySheet(
             messages = messages,
             onDismiss = { showActivity = false }
         )
     }
 
-    AnimatedVisibility(
-        visible = showAbout,
-        enter = slideInVertically(animationSpec = tween(260)) { it } + fadeIn(tween(200)),
-        exit = slideOutVertically(animationSpec = tween(200)) { it } + fadeOut(tween(150))
-    ) {
+    if (showAbout) {
         AboutSheet(onDismiss = { showAbout = false })
     }
 
