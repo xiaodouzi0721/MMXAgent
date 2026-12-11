@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.mmx.agent.MmxApp
 import com.mmx.agent.core.Skills
+import com.mmx.agent.capability.ShellGateway
 import com.mmx.agent.core.a11y.MmxA11yService
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -128,6 +129,8 @@ private fun AppBody(
     var pendingFile by remember { mutableStateOf<Pair<String, String>?>(null) }
     var pendingDelete by remember { mutableStateOf<SessionItem?>(null) }
     var a11yReady by remember { mutableStateOf(MmxA11yService.isReady()) }
+    var showPermPrompt by remember { mutableStateOf(false) }
+    var allowChatOnly by remember { mutableStateOf(false) }
 
     val scope = rememberCoroutineScope()
     val drawerState = rememberDrawerState(DrawerValue.Closed)
@@ -151,10 +154,16 @@ private fun AppBody(
             showActivity -> { showActivity = false; true }
             showAbout -> { showAbout = false; true }
             runtime.approval != null -> { runtime.resolveApproval(false); true }
+            showPermPrompt -> { showPermPrompt = false; true }
             pendingDelete != null -> { pendingDelete = null; true }
             showSettings -> {
                 showSettings = false
                 model = prefs.model
+                scope.launch { drawerState.open() }
+                true
+            }
+            drawerState.isOpen -> {
+                scope.launch { drawerState.close() }
                 true
             }
             chatOpen -> { showHome = true; true }
@@ -257,6 +266,10 @@ private fun AppBody(
         }.trim()
 
         if (composed.isEmpty() && pendingImage == null) return
+        if (!allowChatOnly && !a11yReady && !ShellGateway.rootGranted()) {
+            showPermPrompt = true
+            return
+        }
         input = TextFieldValue("")
         showHome = false
         runtime.send(scope, composed, pendingImage, pendingImageType)
@@ -418,26 +431,6 @@ private fun AppBody(
             }
         }
 
-        if (!a11yReady && drawerState.currentValue == DrawerValue.Closed) {
-            Surface(
-                shape = RoundedCornerShape(12.dp),
-                color = Mmx.SurfaceMuted,
-                modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .statusBarsPadding()
-                    .padding(horizontal = 16.dp)
-                    .padding(top = 64.dp)
-            ) {
-                Text(
-                    text = "点此启用无障碍 · 让 Agent 能读屏和点击",
-                    fontSize = 12.sp,
-                    color = Mmx.InkSoft,
-                    modifier = Modifier
-                        .padding(horizontal = 12.dp, vertical = 7.dp)
-                        .clickable { showSettings = true }
-                )
-            }
-        }
     }
 
     AnimatedVisibility(
@@ -559,6 +552,34 @@ private fun AppBody(
             dismissButton = {
                 TextButton(onClick = { runtime.resolveApproval(false) }) {
                     Text("拒绝", color = Mmx.Danger)
+                }
+            }
+        )
+    }
+
+    if (showPermPrompt) {
+        AlertDialog(
+            onDismissRequest = { showPermPrompt = false },
+            title = { Text("需要开启手机操作权限", fontSize = 17.sp, color = Mmx.Ink) },
+            text = {
+                Text(
+                    text = "读屏、点击、输入这些操作需要无障碍权限。开了之后我才能替你在手机上动手；不开也能聊天。",
+                    fontSize = 14.sp,
+                    color = Mmx.InkSoft
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    showPermPrompt = false
+                    showSettings = true
+                }) { Text("去开启", color = Mmx.Ink) }
+            },
+            dismissButton = {
+                TextButton(onClick = {
+                    allowChatOnly = true
+                    showPermPrompt = false
+                }) {
+                    Text("先聊天", color = Mmx.InkSoft)
                 }
             }
         )

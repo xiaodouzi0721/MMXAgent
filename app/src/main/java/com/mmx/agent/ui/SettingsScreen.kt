@@ -1,6 +1,5 @@
 package com.mmx.agent.ui
 
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -96,7 +95,6 @@ fun SettingsScreen(
     val checker = remember { UpdateChecker(context) }
     var updateState by remember { mutableStateOf<UpdateChecker.State>(UpdateChecker.State.Idle) }
 
-    BackHandler { onBack() }
 
     Column(
         modifier = Modifier
