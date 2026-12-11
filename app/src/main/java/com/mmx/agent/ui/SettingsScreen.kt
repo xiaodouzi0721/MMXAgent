@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -76,6 +77,8 @@ fun SettingsScreen(
     onThemeChange: (String) -> Unit,
     onBack: () -> Unit,
     onAbout: () -> Unit,
+    language: String,
+    onLanguageChange: (String) -> Unit,
 ) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -131,7 +134,7 @@ fun SettingsScreen(
                 }
             }
             Text(
-                text = "设置",
+                text = T.s("settings.title"),
                 fontSize = 17.sp,
                 fontWeight = FontWeight.Medium,
                 color = Mmx.Ink,
@@ -140,7 +143,7 @@ fun SettingsScreen(
         }
 
         // ---------------- 模型服务
-        GroupLabel("模型服务")
+        GroupLabel(T.s("settings.modelService"))
         GroupCard {
             GroupTextField(
                 value = baseUrl,
@@ -204,7 +207,7 @@ fun SettingsScreen(
                     .padding(horizontal = 18.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("推理等级", fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+                Text(T.s("settings.reasoning"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
                 Text(effort, fontSize = 13.sp, color = Mmx.InkSoft)
             }
             Divider()
@@ -220,20 +223,41 @@ fun SettingsScreen(
         Hint("改动会自动保存")
 
         // ---------------- 外观
-        GroupLabel("外观")
+        GroupLabel(T.s("settings.appearance"))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            ThemeCard("浅色", themeMode == "light", true) { onThemeChange("light") }
-            ThemeCard("黑暗", themeMode == "dark", false) { onThemeChange("dark") }
-            ThemeCard("系统", themeMode == "system", null) { onThemeChange("system") }
+            ThemeCard(T.s("settings.light"), themeMode == "light", true) { onThemeChange("light") }
+            ThemeCard(T.s("settings.dark"), themeMode == "dark", false) { onThemeChange("dark") }
+            ThemeCard(T.s("settings.system"), themeMode == "system", null) { onThemeChange("system") }
         }
 
         // ---------------- 权限与能力
-        GroupLabel("权限与能力")
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(T.s("settings.language"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+            Chip("中文", language == "zh") { onLanguageChange("zh") }
+        }
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(T.s("settings.language"), fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+            Chip("中文", language == "zh") { onLanguageChange("zh") }
+            Spacer(Modifier.size(8.dp))
+            Chip("English", language == "en") { onLanguageChange("en") }
+        }
+
+        GroupLabel(T.s("settings.permSection"))
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Security,
@@ -291,7 +315,7 @@ fun SettingsScreen(
         }
 
         // ---------------- 更新
-        GroupLabel("更新")
+        GroupLabel(T.s("settings.update"))
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.SystemUpdate,
@@ -330,7 +354,7 @@ fun SettingsScreen(
         }
 
         // ---------------- 用量
-        GroupLabel("用量")
+        GroupLabel(T.s("settings.usage"))
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Bolt,
@@ -346,7 +370,7 @@ fun SettingsScreen(
         }
 
         // ---------------- 关于
-        GroupLabel("关于")
+        GroupLabel(T.s("settings.about"))
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Info,
@@ -368,11 +392,11 @@ fun SettingsScreen(
         }
 
         // ---------------- 数据
-        GroupLabel("数据")
+        GroupLabel(T.s("settings.data"))
         GroupCard {
             RowItem(
                 icon = Icons.Outlined.Palette,
-                title = "删除全部会话",
+                title = T.s("settings.deleteAll"),
                 value = "不可恢复",
                 valueColor = Mmx.Danger,
                 action = "删除"
@@ -399,7 +423,7 @@ fun SettingsScreen(
 
         AlertDialog(
             onDismissRequest = { confirmClear = false },
-            title = { Text("删除全部会话", fontSize = 17.sp, color = Mmx.Ink) },
+            title = { Text(T.s("settings.deleteAll"), fontSize = 17.sp, color = Mmx.Ink) },
             text = { Text("本机保存的所有会话都会被删掉，不可恢复。", fontSize = 14.sp, color = Mmx.InkSoft) },
             confirmButton = {
                 TextButton(onClick = {
@@ -409,7 +433,7 @@ fun SettingsScreen(
             },
             dismissButton = {
                 TextButton(onClick = { confirmClear = false }) {
-                    Text("取消", color = Mmx.InkSoft)
+                    Text(T.s("dialog.cancel"), color = Mmx.InkSoft)
                 }
             }
         )

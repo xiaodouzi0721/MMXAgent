@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -116,8 +117,8 @@ fun ChatScreen(
                     .weight(1f)
                     .padding(start = 4.dp)
             )
-            CirclePlainButton(icon = Icons.Filled.Add, desc = "新对话", onClick = onNewChat)
-            CirclePlainButton(icon = Icons.Filled.MoreVert, desc = "更多", onClick = onMore)
+            CirclePlainButton(icon = Icons.Filled.Add, desc = T.s("chat.newChat"), onClick = onNewChat)
+            CirclePlainButton(icon = Icons.Filled.MoreVert, desc = T.s("chat.more"), onClick = onMore)
         }
 
         Box(modifier = Modifier.weight(1f).fillMaxWidth()) {
@@ -159,7 +160,7 @@ fun ChatScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.ArrowDownward,
-                            contentDescription = "回到底部",
+                            contentDescription = T.s("chat.toBottom"),
                             tint = Mmx.Ink,
                             modifier = Modifier.size(18.dp)
                         )
@@ -187,7 +188,7 @@ fun ChatScreen(
                 onStop = onStop
             )
             Text(
-                text = "内容由AI生成，重要信息请务必核查",
+                text = T.s("composer.disclaimer"),
                 fontSize = 11.sp,
                 color = Mmx.InkFaint,
                 modifier = Modifier
@@ -237,7 +238,7 @@ private fun MessageItem(message: UiMessage, onOpenSummary: (Long) -> Unit) {
         Role.Assistant -> Column(modifier = Modifier.fillMaxWidth()) {
             if (message.thinking.isNotBlank() || message.toolCalls.isNotEmpty()) {
                 SummaryChip(
-                    label = if (message.streaming) "正在思考…" else summaryLabel(message),
+                    label = if (message.streaming) T.s("chat.thinking") else summaryLabel(message),
                     running = message.streaming,
                     onClick = { onOpenSummary(message.id) }
                 )
@@ -321,7 +322,7 @@ private fun ActionRow(text: String, ts: Long) {
     ) {
         Icon(
             imageVector = Icons.Filled.ContentCopy,
-            contentDescription = "复制",
+            contentDescription = T.s("chat.copy"),
             tint = Mmx.InkFaint,
             modifier = Modifier
                 .size(17.dp)
@@ -329,13 +330,13 @@ private fun ActionRow(text: String, ts: Long) {
         )
         Icon(
             imageVector = Icons.Filled.ThumbUp,
-            contentDescription = "赞",
+            contentDescription = T.s("chat.thumbsUp"),
             tint = Mmx.InkFaint,
             modifier = Modifier.size(17.dp)
         )
         Icon(
             imageVector = Icons.Outlined.ThumbDown,
-            contentDescription = "踩",
+            contentDescription = T.s("chat.thumbsDown"),
             tint = Mmx.InkFaint,
             modifier = Modifier.size(17.dp)
         )

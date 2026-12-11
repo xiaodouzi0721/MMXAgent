@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -60,7 +61,7 @@ fun SkillSheet(
                 }
             }
             Text(
-                text = "技能",
+                text = T.s("sheet.skills"),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = Mmx.Ink,

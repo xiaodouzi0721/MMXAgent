@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -116,7 +117,7 @@ fun ModelSheet(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.SpaceBetween
             ) {
-                Text(text = "推理等级", fontSize = 15.sp, color = Mmx.Ink)
+                Text(text = T.s("sheet.reasoning"), fontSize = 15.sp, color = Mmx.Ink)
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(text = reasoning, fontSize = 15.sp, color = Mmx.InkFaint)
                     Icon(

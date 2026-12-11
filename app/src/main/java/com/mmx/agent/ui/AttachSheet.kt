@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -61,7 +62,7 @@ fun AttachSheet(
                 }
             }
             Text(
-                text = "添加到对话",
+                text = T.s("sheet.attach"),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = Mmx.Ink,
@@ -71,7 +72,7 @@ fun AttachSheet(
                     .padding(end = 44.dp)
             )
             Text(
-                text = "图片",
+                text = T.s("sheet.image"),
                 fontSize = 14.sp,
                 color = Mmx.Accent,
                 modifier = Modifier
@@ -116,7 +117,7 @@ fun AttachSheet(
                 .padding(horizontal = 16.dp)
         ) {
             Column {
-                AttachRow(Icons.Outlined.Description, "添加文件", onPickFile)
+                AttachRow(Icons.Outlined.Description, T.s("sheet.addFile"), onPickFile)
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -124,7 +125,7 @@ fun AttachSheet(
                         .height(1.dp)
                         .background(Mmx.Line)
                 )
-                AttachRow(Icons.Outlined.Style, "技能", onSkills)
+                AttachRow(Icons.Outlined.Style, T.s("sheet.skills"), onSkills)
             }
         }
     }

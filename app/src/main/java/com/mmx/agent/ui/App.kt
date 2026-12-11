@@ -64,6 +64,7 @@ import com.mmx.agent.MmxApp
 import com.mmx.agent.core.Skills
 import com.mmx.agent.capability.A11yEnabler
 import com.mmx.agent.capability.ShellGateway
+import com.mmx.agent.core.T
 import com.mmx.agent.core.a11y.MmxA11yService
 import com.mmx.agent.core.input.MmxImeService
 import kotlinx.coroutines.Dispatchers
@@ -77,6 +78,9 @@ fun App() {
     val context = LocalContext.current
     val app = context.applicationContext as MmxApp
     val prefs = app.prefs
+
+    var language by remember { mutableStateOf(prefs.language) }
+    if (language.isNotBlank()) T.lang = language
 
     var themeMode by remember { mutableStateOf(prefs.theme) }
     val dark = when (themeMode) {
@@ -96,6 +100,34 @@ fun App() {
                     .isAppearanceLightNavigationBars = !dark
             }
         }
+        if (language.isBlank()) {
+            AlertDialog(
+                onDismissRequest = { },
+                title = { Text("选择语言 / Choose language", fontSize = 17.sp, color = Mmx.Ink) },
+                text = {
+                    Text(
+                        text = "选择界面语言，之后可以在设置里随时切换。\nPick the interface language. You can change it later in Settings.",
+                        fontSize = 14.sp,
+                        color = Mmx.InkSoft
+                    )
+                },
+                confirmButton = {
+                    TextButton(onClick = {
+                        language = "zh"
+                        prefs.language = "zh"
+                        T.lang = "zh"
+                    }) { Text("中文", color = Mmx.Ink) }
+                },
+                dismissButton = {
+                    TextButton(onClick = {
+                        language = "en"
+                        prefs.language = "en"
+                        T.lang = "en"
+                    }) { Text("English", color = Mmx.Ink) }
+                }
+            )
+        }
+
         AppBody(
             app = app,
             themeMode = themeMode,
@@ -116,6 +148,9 @@ private fun AppBody(
 ) {
     val context = LocalContext.current
     val prefs = app.prefs
+
+    var language by remember { mutableStateOf(prefs.language) }
+    if (language.isNotBlank()) T.lang = language
     val runtime = app.runtime
 
 
@@ -373,6 +408,12 @@ private fun AppBody(
                         runtime = runtime,
                         themeMode = themeMode,
                         onAbout = { showAbout = true },
+                        language = language,
+                        onLanguageChange = { picked ->
+                            language = picked
+                            prefs.language = picked
+                            T.lang = picked
+                        },
                         onThemeChange = onThemeChange,
                         onBack = {
                             showSettings = false

@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -78,7 +79,7 @@ fun HomeScreen(
                 LogoImage(size = 92.dp)
                 Spacer(Modifier.height(20.dp))
                 Text(
-                    text = "有什么可以帮忙的",
+                    text = T.s("home.greeting"),
                     fontSize = 21.sp,
                     fontWeight = FontWeight.Normal,
                     color = Mmx.Ink
@@ -107,7 +108,7 @@ fun HomeScreen(
                     onStop = onStop
                 )
                 Text(
-                    text = "内容由AI生成，重要信息请务必核查",
+                    text = T.s("composer.disclaimer"),
                     fontSize = 11.sp,
                     color = Mmx.InkFaint,
                     modifier = Modifier

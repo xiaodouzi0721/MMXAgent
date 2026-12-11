@@ -37,6 +37,10 @@ class AppPrefs(context: Context) {
             else -> 0
         }
 
+    var language: String
+        get() = sp.getString("language", "") ?: ""
+        set(value) = sp.edit().putString("language", value).apply()
+
     var theme: String
         get() = sp.getString("theme", "system") ?: "system"
         set(value) = sp.edit().putString("theme", value).apply()

@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -85,7 +86,7 @@ fun DrawerContent(
                     Box(modifier = Modifier.size(44.dp), contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Filled.Notifications,
-                            contentDescription = "通知",
+                            contentDescription = T.s("drawer.notify"),
                             tint = Mmx.Ink,
                             modifier = Modifier.size(21.dp)
                         )
@@ -101,20 +102,20 @@ fun DrawerContent(
         }
 
         Spacer(Modifier.height(26.dp))
-        DrawerRow(Icons.Outlined.AutoAwesome, "模型服务", onModels)
-        DrawerRow(Icons.Outlined.Shield, "权限与能力", onPermissions)
-        DrawerRow(Icons.Outlined.Info, "关于", onAbout)
+        DrawerRow(Icons.Outlined.AutoAwesome, T.s("drawer.models"), onModels)
+        DrawerRow(Icons.Outlined.Shield, T.s("drawer.permissions"), onPermissions)
+        DrawerRow(Icons.Outlined.Info, T.s("drawer.about"), onAbout)
 
         Spacer(Modifier.height(22.dp))
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(text = "最近", fontSize = 13.sp, color = Mmx.InkFaint)
+            Text(text = T.s("drawer.recent"), fontSize = 13.sp, color = Mmx.InkFaint)
             Spacer(Modifier.weight(1f))
             Icon(
                 imageVector = Icons.Filled.Add,
-                contentDescription = "新建",
+                contentDescription = T.s("drawer.new"),
                 tint = Mmx.InkFaint,
                 modifier = Modifier
                     .size(18.dp)
@@ -130,7 +131,7 @@ fun DrawerContent(
         ) {
             if (sessions.isEmpty()) {
                 Text(
-                    text = "还没有会话",
+                    text = T.s("drawer.noSessions"),
                     fontSize = 14.sp,
                     color = Mmx.InkFaint,
                     modifier = Modifier.padding(vertical = 12.dp)
@@ -153,7 +154,7 @@ fun DrawerContent(
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                text = "长按会话可删除 · 会话保存在本机",
+                text = T.s("drawer.sessionHint"),
                 fontSize = 12.sp,
                 color = Mmx.InkFaint
             )
@@ -166,8 +167,8 @@ fun DrawerContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            CircleGhostButton(Icons.Filled.Settings, "设置", onSettings, 44.dp)
-            CircleGhostButton(Icons.Filled.Search, "搜索", onSearch, 44.dp)
+            CircleGhostButton(Icons.Filled.Settings, T.s("drawer.settings"), onSettings, 44.dp)
+            CircleGhostButton(Icons.Filled.Search, T.s("drawer.search"), onSearch, 44.dp)
             Spacer(Modifier.weight(1f))
             Surface(
                 shape = RoundedCornerShape(22.dp),
@@ -185,7 +186,7 @@ fun DrawerContent(
                         tint = Mmx.Surface,
                         modifier = Modifier.size(18.dp)
                     )
-                    Text(text = "聊天", fontSize = 15.sp, color = Mmx.Surface, fontWeight = FontWeight.Medium)
+                    Text(text = T.s("drawer.chat"), fontSize = 15.sp, color = Mmx.Surface, fontWeight = FontWeight.Medium)
                 }
             }
         }

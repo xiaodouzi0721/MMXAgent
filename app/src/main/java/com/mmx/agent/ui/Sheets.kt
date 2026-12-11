@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -143,7 +144,7 @@ fun SearchSheet(
     val filtered = sessions.filter { it.title.contains(query, ignoreCase = true) }
 
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("搜索会话", onDismiss)
+        SheetHeader(T.s("sheet.searchChat"), onDismiss)
         OutlinedTextField(
             value = query,
             onValueChange = { query = it },
@@ -169,7 +170,7 @@ fun SearchSheet(
         ) {
             if (filtered.isEmpty()) {
                 Text(
-                    text = "没有匹配的会话",
+                    text = T.s("sheet.noMatch"),
                     fontSize = 13.sp,
                     color = Mmx.InkFaint,
                     modifier = Modifier.padding(vertical = 16.dp)
@@ -198,7 +199,7 @@ fun ActivitySheet(
 ) {
     val calls = messages.flatMap { it.toolCalls }.takeLast(30).reversed()
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("本会话执行记录", onDismiss)
+        SheetHeader(T.s("sheet.activity"), onDismiss)
         Column(
             modifier = Modifier
                 .heightIn(max = 480.dp)
@@ -208,7 +209,7 @@ fun ActivitySheet(
         ) {
             if (calls.isEmpty()) {
                 Text(
-                    text = "这一轮还没有执行过工具",
+                    text = T.s("sheet.noActivity"),
                     fontSize = 13.sp,
                     color = Mmx.InkFaint,
                     modifier = Modifier.padding(vertical = 16.dp)
@@ -250,7 +251,7 @@ fun ActivitySheet(
 @Composable
 fun AboutSheet(onDismiss: () -> Unit) {
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("关于", onDismiss)
+        SheetHeader(T.s("sheet.about"), onDismiss)
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 LogoImage(size = 56.dp)
@@ -295,7 +296,7 @@ fun SummarySheet(
 ) {
     var thinkingOpen by remember { mutableStateOf(false) }
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("摘要", onDismiss)
+        SheetHeader(T.s("sheet.summary"), onDismiss)
         Column(
             modifier = Modifier
                 .heightIn(max = 520.dp)
@@ -324,13 +325,13 @@ fun SummarySheet(
                         )
                         Spacer(Modifier.size(10.dp))
                         Text(
-                            "思考过程",
+                            T.s("sheet.thinkingProcess"),
                             fontSize = 14.sp,
                             color = Mmx.Ink,
                             modifier = Modifier.weight(1f)
                         )
                         Text(
-                            if (thinkingOpen) "收起" else "展开",
+                            if (thinkingOpen) T.s("sheet.collapse") else T.s("sheet.expand"),
                             fontSize = 12.sp,
                             color = Mmx.InkFaint
                         )
@@ -405,24 +406,24 @@ fun PermissionsSheet(
     onDismiss: () -> Unit,
 ) {
     MmxSheet(onDismiss = onDismiss) {
-        SheetHeader("权限与能力", onDismiss)
+        SheetHeader(T.s("sheet.permissions"), onDismiss)
         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
             PermissionRow(
-                title = "无障碍服务",
+                title = T.s("perm.a11y"),
                 desc = "读屏、点击、输入的基础权限（必需）",
                 ready = a11yReady,
                 onEnable = onEnableA11y
             )
             Spacer(Modifier.height(10.dp))
             PermissionRow(
-                title = "MiniMax 输入通道",
+                title = T.s("perm.ime"),
                 desc = "输入中文时自动切换，不用 root",
                 ready = imeReady,
                 onEnable = onEnableIme
             )
             Spacer(Modifier.height(10.dp))
             PermissionRow(
-                title = "root / Shizuku（可选）",
+                title = T.s("perm.root"),
                 desc = "有的话能执行系统命令；没有也能用无障碍",
                 ready = rootReady,
                 onEnable = onCheckRoot
@@ -457,7 +458,7 @@ private fun PermissionRow(
                 )
             }
             Text(
-                text = if (ready) "已开启" else "去开启",
+                text = if (ready) T.s("perm.on") else T.s("perm.enable"),
                 fontSize = 13.sp,
                 color = if (ready) Mmx.Ok else Mmx.Accent,
                 modifier = Modifier.clickable { if (!ready) onEnable() }

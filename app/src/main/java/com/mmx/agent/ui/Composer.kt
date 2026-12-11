@@ -1,4 +1,5 @@
 package com.mmx.agent.ui
+import com.mmx.agent.core.T
 
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -72,7 +73,7 @@ fun Composer(
                 Box(modifier = Modifier.weight(1f)) {
                     if (value.text.isEmpty()) {
                         Text(
-                            text = "发消息或按住说话",
+                            text = T.s("composer.hint"),
                             color = Mmx.InkFaint,
                             fontSize = 16.sp
                         )
@@ -114,9 +115,6 @@ fun Composer(
                         }
                     }
                 } else {
-                    if (value.text.isBlank()) {
-                        CirclePlainButton(icon = Icons.Outlined.Mic, desc = "语音", onClick = onVoice)
-                    } else {
                         Surface(
                             shape = CircleShape,
                             color = Mmx.Ink,
@@ -133,7 +131,6 @@ fun Composer(
                                 )
                             }
                         }
-                    }
                 }
             }
         }
