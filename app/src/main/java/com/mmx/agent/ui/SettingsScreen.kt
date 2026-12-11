@@ -100,6 +100,7 @@ fun SettingsScreen(
 
     val checker = remember { UpdateChecker(context) }
     var updateState by remember { mutableStateOf<UpdateChecker.State>(UpdateChecker.State.Idle) }
+    var autoApproveState by remember { mutableStateOf(prefs.autoApprove) }
 
 
     var fadeIn by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
@@ -325,6 +326,21 @@ fun SettingsScreen(
         }
 
         // ---------------- 更新
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable { prefs.autoApprove = !prefs.autoApprove; autoApproveState = prefs.autoApprove }
+                .padding(horizontal = 18.dp, vertical = 15.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text("自动同意工具执行", fontSize = 15.sp, color = Mmx.Ink, modifier = Modifier.weight(1f))
+            Text(
+                text = if (autoApproveState) "已开启" else "关闭（每次询问）",
+                fontSize = 12.sp,
+                color = if (autoApproveState) Mmx.Ok else Mmx.InkFaint
+            )
+        }
+        Divider()
         GroupLabel(T.s("settings.update"))
         GroupCard {
             RowItem(
